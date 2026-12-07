@@ -7,13 +7,18 @@ import {
 } from "@/lib/validation/enquiries";
 import { storePrivateResume } from "@/lib/server/resumeStorage";
 import { appendEnquiryToGoogleSheet } from "@/lib/server/googleSheets";
+import { submitToAppsScript } from "@/lib/server/appsScript";
 import { dispatchEnquiryEmails } from "@/lib/server/emailProvider";
 
 export interface SubmissionOutcome {
   ok: true;
   referenceId: string;
   enquiryType: ValidatedEnquiry["enquiryType"];
-  storageMode: "google_sheets" | "local_dev_fallback" | "email_only";
+  storageMode:
+    | "apps_script"
+    | "google_sheets"
+    | "local_dev_fallback"
+    | "email_only";
   teamNotified: boolean;
   applicantConfirmed: boolean;
   resumeStored: boolean;
@@ -80,7 +85,46 @@ export async function processEnquirySubmission(params: {
     }
   }
 
-  // Primary storage: Google Sheets
+  // Option A: Google Apps Script Web App (handles Sheets row + MailApp emails)
+  let appsScriptResult: Awaited<ReturnType<typeof submitToAppsScript>>;
+  try {
+    appsScriptResult = await submitToAppsScript({
+      referenceId,
+      timestampIso,
+      enquiry,
+      resumeReference,
+    });
+  } catch (err) {
+    console.error("[enquiries] Google Apps Script error:", err);
+    return {
+      ok: false,
+      status: 502,
+      error:
+        "Unable to save your submission right now. Please try again shortly.",
+    };
+  }
+
+  if (appsScriptResult.stored) {
+    const extraEmail = await dispatchEnquiryEmails({
+      referenceId,
+      timestampIso,
+      enquiry,
+      resumeReference,
+    });
+
+    return {
+      ok: true,
+      referenceId,
+      enquiryType: enquiry.enquiryType,
+      storageMode: "apps_script",
+      teamNotified: appsScriptResult.teamNotified || extraEmail.teamNotified,
+      applicantConfirmed:
+        appsScriptResult.applicantConfirmed || extraEmail.applicantConfirmed,
+      resumeStored,
+    };
+  }
+
+  // Option B: Direct Google Sheets API + Email adapter
   let sheetsResult: Awaited<ReturnType<typeof appendEnquiryToGoogleSheet>>;
   try {
     sheetsResult = await appendEnquiryToGoogleSheet({

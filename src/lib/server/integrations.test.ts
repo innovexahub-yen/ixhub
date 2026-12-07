@@ -5,6 +5,7 @@ import {
   createServiceAccountJwt,
   appendEnquiryToGoogleSheet,
 } from "./googleSheets.ts";
+import { submitToAppsScript } from "./appsScript.ts";
 import { dispatchEnquiryEmails } from "./emailProvider.ts";
 import { validateResumeFileMeta } from "./resumeStorage.ts";
 import { parseEnquiryPayload } from "../validation/enquiries.ts";
@@ -85,6 +86,64 @@ describe("Google Sheets integration", () => {
     assert.equal(result.stored, true);
     assert.equal(result.tabName, "Student Enquiries");
     assert.equal(calls.length, 2);
+  });
+});
+
+describe("Google Apps Script all-in-one integration", () => {
+  it("posts formatted row and enquiry metadata to Apps Script Web App", async () => {
+    const parsed = parseEnquiryPayload({
+      enquiryType: "college",
+      institutionName: "Hosur Engineering College",
+      contactPerson: "Dr. Anitha",
+      designation: "Placement Officer",
+      email: "tpo@hec.edu.in",
+      phone: "9876543210",
+      institutionLocation: "Hosur, Tamil Nadu",
+      partnershipRequirements: ["Campus Skill Assessments"],
+      consent: true,
+    });
+    assert.equal(parsed.success, true);
+    if (!parsed.success) return;
+
+    const mockFetch: typeof fetch = async (url, init) => {
+      assert.equal(String(url), "https://script.google.com/macros/s/test/exec");
+      assert.equal(init?.redirect, "follow");
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.secret, "my-secret");
+      assert.equal(body.enquiryType, "college");
+      assert.equal(body.row[3], "Hosur Engineering College");
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          stored: true,
+          tabName: "College Partnerships",
+          teamNotified: true,
+          applicantConfirmed: true,
+        }),
+        { status: 200 }
+      );
+    };
+
+    const result = await submitToAppsScript(
+      {
+        referenceId: "IXH-AS-1",
+        timestampIso: "2026-12-08T00:00:00.000Z",
+        enquiry: parsed.data,
+        resumeReference: "",
+      },
+      {
+        fetchFn: mockFetch,
+        config: {
+          webAppUrl: "https://script.google.com/macros/s/test/exec",
+          secret: "my-secret",
+        },
+      }
+    );
+
+    assert.equal(result.stored, true);
+    assert.equal(result.tabName, "College Partnerships");
+    assert.equal(result.teamNotified, true);
+    assert.equal(result.applicantConfirmed, true);
   });
 });
 

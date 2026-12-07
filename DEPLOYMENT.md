@@ -30,7 +30,23 @@ When the official Innovexa Hub logo assets are ready:
 
 ---
 
-## 3. Google Sheets Setup
+## 3. Google Sheets & Email Setup
+
+### Option A — Google Apps Script All-in-One (Recommended)
+
+Use [scripts/google-apps-script/Code.gs](scripts/google-apps-script/Code.gs) to automatically create all 5 formatted tabs, store form submissions, and send both team alerts and applicant confirmations using Google Workspace `MailApp`:
+
+1. Create a **private** Google Spreadsheet.
+2. Open **Extensions → Apps Script** and paste the contents of `scripts/google-apps-script/Code.gs`.
+3. Under **Project Settings (gear icon) → Script Properties**, add:
+   - `APPS_SCRIPT_SECRET`: a strong random string
+   - `TEAM_NOTIFICATION_EMAIL`: team inbox (defaults to Sheet owner's Gmail/Workspace email if omitted)
+   - `SEND_APPLICANT_CONFIRMATION`: `true`
+4. Run `setupTables()` once in Apps Script (or reload the Sheet and click **IXHUB Setup → Create / Format All 5 Tables**).
+5. Click **Deploy → New deployment → Web app** (`Execute as: Me`, `Who has access: Anyone`) and copy the `/exec` URL.
+6. Set `GOOGLE_APPS_SCRIPT_URL` and `GOOGLE_APPS_SCRIPT_SECRET` in `.env.local` / Vercel Environment Variables.
+
+### Option B — Direct Google Sheets Service Account API
 
 1. Create a private Google Spreadsheet restricted to authorised IXHUB administrators.
 2. Create these five worksheet tabs (exact names unless overridden via env vars):
