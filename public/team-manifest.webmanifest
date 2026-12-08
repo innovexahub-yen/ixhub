@@ -1,0 +1,25 @@
+{
+  "name": "IXHUB Team Operations",
+  "short_name": "IXHUB Team",
+  "description": "Innovexa Hub internal team app for CRM enquiries, SSP student onboarding, tasks, partnerships, and cohort placements.",
+  "start_url": "/team",
+  "scope": "/team",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F9FC",
+  "theme_color": "#192952",
+  "icons": [
+    {
+      "src": "/brand/ixhub-mark.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/ixhub-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

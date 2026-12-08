@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "IXHUB Team",
+    "slug": "ixhub-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/ixhub-mark.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/ixhub-mark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#111D3B"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.ixhub.team"
+    },
+    "android": {
+      "package": "in.ixhub.team",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#192952",
+        "foregroundImage": "./assets/ixhub-mark.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "IXHUB Team uses the camera to capture student onboarding photos for SSP."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { FloatingContact } from "@/components/layout/FloatingContact";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { MotionProvider } from "@/components/motion/MotionPrimitives";
 import { AnalyticsScripts } from "@/components/analytics/AnalyticsTracker";
 import { StructuredData } from "@/components/seo/StructuredData";
@@ -91,18 +89,7 @@ export default function RootLayout({
         <StructuredData />
         <AnalyticsScripts />
         <MotionProvider>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-[#3558F7] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-          >
-            Skip to main content
-          </a>
-          <Navbar />
-          <main id="main-content" className="min-h-[70vh]">
-            {children}
-          </main>
-          <Footer />
-          <FloatingContact />
+          <SiteChrome>{children}</SiteChrome>
         </MotionProvider>
       </body>
     </html>

@@ -37,6 +37,14 @@ yarn-error.log*
 # local private dev storage
 /.private_uploads
 /.local_enquiries
+/.local_team
+
+# mobile native builds
+/mobile/node_modules
+/mobile/.expo
+/mobile/android
+/mobile/ios
+/mobile/dist
 
 # vercel
 .vercel

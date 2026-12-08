@@ -1,0 +1,1046 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { getAppsScriptConfig } from "./appsScript.ts";
+import type {
+  CohortPlacementInput,
+  CrmFollowupInput,
+  CrmStatus,
+  DailyStandupInput,
+  PartnerCategory,
+  PartnershipInput,
+  PartnerStage,
+  PlacementOutcome,
+  SspOnboardingInput,
+  TaskPriority,
+  TaskStatus,
+  TeamMemberInput,
+  TeamRole,
+  TeamTaskInput,
+} from "../validation/team.ts";
+
+export interface EnquiryCrmRecord {
+  referenceId: string;
+  enquiryType: string;
+  timestamp: string;
+  primaryName: string;
+  organization: string;
+  email: string;
+  phone: string;
+  summary: string;
+  sourcePage: string;
+  resumeRef: string;
+  rawFields: Record<string, string>;
+  // CRM operational fields
+  status: CrmStatus;
+  assignedTo: string;
+  followUpDate: string;
+  callNotes: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface SspRecord {
+  timestamp: string;
+  referenceId: string;
+  fullName: string;
+  dob: string;
+  gender: string;
+  bloodGroup: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  currentCity: string;
+  permanentAddress: string;
+  pinCode: string;
+  aadhaarOrRegNo: string;
+  collegeOrSchool: string;
+  department: string;
+  yearOrBatch: string;
+  qualification: string;
+  sspTrack: string;
+  careerGoal: string;
+  ageGroup: string;
+  guardianName: string;
+  guardianRelation: string;
+  guardianPhone: string;
+  emergencyContact: string;
+  programFee: string;
+  discountOrScholarship: string;
+  amountPaid: string;
+  paymentMode: string;
+  transactionRef: string;
+  counselorName: string;
+  batchStartDate: string;
+  photoUrl: string;
+  studentSignatureUrl: string;
+  guardianSignatureUrl: string;
+  documentUrl: string;
+  onboardedBy: string;
+}
+
+export interface TeamTaskRecord {
+  taskId: string;
+  title: string;
+  description: string;
+  assignee: string;
+  priority: TaskPriority;
+  dueDate: string;
+  status: TaskStatus;
+  createdBy: string;
+  updatedAt: string;
+}
+
+export interface StandupRecord {
+  standupId: string;
+  date: string;
+  memberName: string;
+  role: TeamRole;
+  yesterday: string;
+  today: string;
+  blockers: string;
+  submittedAt: string;
+}
+
+export interface PartnershipRecord {
+  partnerId: string;
+  category: PartnerCategory;
+  organizationName: string;
+  location: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  stage: PartnerStage;
+  nextActionDate: string;
+  drivesOrRolesCount: string;
+  owner: string;
+  notes: string;
+  updatedAt: string;
+}
+
+export interface PlacementRecord {
+  recordId: string;
+  studentName: string;
+  phone: string;
+  email: string;
+  cohortBatch: string;
+  sspTrack: string;
+  attendancePct: number;
+  progressPct: number;
+  resumeReady: "Yes" | "No";
+  interviewCompany: string;
+  outcome: PlacementOutcome;
+  notes: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface TeamMemberRecord {
+  memberId: string;
+  name: string;
+  role: TeamRole;
+  active: boolean;
+  addedBy: string;
+  updatedAt: string;
+}
+
+export interface TeamWorkspaceData {
+  storageMode: "apps_script" | "local_dev";
+  enquiries: EnquiryCrmRecord[];
+  sspRecords: SspRecord[];
+  tasks: TeamTaskRecord[];
+  standups: StandupRecord[];
+  partnerships: PartnershipRecord[];
+  placements: PlacementRecord[];
+  members: TeamMemberRecord[];
+}
+
+const LOCAL_TEAM_DIR = path.join(process.cwd(), ".local_team");
+const LOCAL_WORKSPACE_FILE = path.join(LOCAL_TEAM_DIR, "workspace.json");
+const LOCAL_ENQUIRIES_FILE = path.join(
+  process.cwd(),
+  ".local_enquiries",
+  "submissions.ndjson"
+);
+
+interface LocalDevStore {
+  crmFollowups: Array<{
+    referenceId: string;
+    enquiryType: string;
+    status: CrmStatus;
+    assignedTo: string;
+    followUpDate: string;
+    callNotes: string;
+    updatedBy: string;
+    updatedAt: string;
+  }>;
+  sspRecords: SspRecord[];
+  tasks: TeamTaskRecord[];
+  standups: StandupRecord[];
+  partnerships: PartnershipRecord[];
+  placements: PlacementRecord[];
+  members: Array<TeamMemberRecord & { passcode: string }>;
+}
+
+const EMPTY_LOCAL_STORE: LocalDevStore = {
+  crmFollowups: [],
+  sspRecords: [],
+  tasks: [],
+  standups: [],
+  partnerships: [],
+  placements: [],
+  members: [],
+};
+
+function canUseLocalFallback(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.ALLOW_UNCONFIGURED_LEAD_FALLBACK === "true"
+  );
+}
+
+async function readLocalStore(): Promise<LocalDevStore> {
+  try {
+    const raw = await fs.readFile(LOCAL_WORKSPACE_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Partial<LocalDevStore>;
+    return {
+      crmFollowups: Array.isArray(parsed.crmFollowups) ? parsed.crmFollowups : [],
+      sspRecords: Array.isArray(parsed.sspRecords) ? parsed.sspRecords : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      standups: Array.isArray(parsed.standups) ? parsed.standups : [],
+      partnerships: Array.isArray(parsed.partnerships) ? parsed.partnerships : [],
+      placements: Array.isArray(parsed.placements) ? parsed.placements : [],
+      members: Array.isArray(parsed.members) ? parsed.members : [],
+    };
+  } catch {
+    return structuredClone(EMPTY_LOCAL_STORE);
+  }
+}
+
+async function writeLocalStore(store: LocalDevStore): Promise<void> {
+  await fs.mkdir(LOCAL_TEAM_DIR, { recursive: true, mode: 0o700 });
+  await fs.writeFile(LOCAL_WORKSPACE_FILE, JSON.stringify(store, null, 2), {
+    mode: 0o600,
+  });
+}
+
+async function readLocalEnquirySubmissions(): Promise<
+  Array<Record<string, string>>
+> {
+  try {
+    const content = await fs.readFile(LOCAL_ENQUIRIES_FILE, "utf8");
+    const lines = content
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const out: Array<Record<string, string>> = [];
+    for (const line of lines) {
+      try {
+        const parsed = JSON.parse(line) as {
+          referenceId?: string;
+          timestampIso?: string;
+          enquiryType?: string;
+          resumeReference?: string;
+          sourcePage?: string;
+          enquiry?: Record<string, unknown>;
+        };
+        const e = parsed.enquiry || {};
+        out.push({
+          Timestamp: parsed.timestampIso || "",
+          "Reference ID": parsed.referenceId || "",
+          "Enquiry Type": parsed.enquiryType || "",
+          "Full Name": String(e.fullName || e.contactPerson || ""),
+          "Contact Person": String(e.contactPerson || ""),
+          "Institution Name": String(e.institutionName || ""),
+          "Company Name": String(e.companyName || ""),
+          "College / Org": String(e.organization || e.college || ""),
+          Email: String(e.email || ""),
+          "Official Email": String(e.email || ""),
+          "Work Email": String(e.email || ""),
+          Phone: String(e.phone || ""),
+          "Program Interested": String(
+            e.programInterested ||
+              e.internshipInterest ||
+              e.hiringRequirements ||
+              e.audienceRole ||
+              ""
+          ),
+          Message: String(e.message || ""),
+          "Source Page": String(parsed.sourcePage || e.sourcePage || ""),
+          "Resume Ref": String(parsed.resumeReference || ""),
+          _enquiryKey: String(parsed.enquiryType || "general"),
+        });
+      } catch {
+        // skip malformed line
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function callAppsScript<T>(
+  action: string,
+  payload: Record<string, unknown> = {}
+): Promise<T> {
+  const config = getAppsScriptConfig();
+  if (!config) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is not configured.");
+  }
+
+  const response = await fetch(config.webAppUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    redirect: "follow",
+    cache: "no-store",
+    body: JSON.stringify({
+      secret: config.secret,
+      action,
+      ...payload,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Apps Script HTTP error (${response.status})`);
+  }
+
+  const json = (await response.json().catch(() => null)) as
+    | (T & { ok?: boolean; error?: string })
+    | null;
+
+  if (!json || !json.ok) {
+    throw new Error(json?.error || "Apps Script returned an invalid response.");
+  }
+
+  return json;
+}
+
+function normalizeEnquiryRow(
+  row: Record<string, string>,
+  followupMap: Map<string, Record<string, string>>
+): EnquiryCrmRecord {
+  const referenceId = row["Reference ID"] || "";
+  const enquiryType = row._enquiryKey || row["Enquiry Type"] || "general";
+  const fu = followupMap.get(referenceId) || {};
+
+  const primaryName =
+    row["Full Name"] ||
+    row["Contact Person"] ||
+    row["Institution Name"] ||
+    row["Company Name"] ||
+    "Enquiry";
+  const organization =
+    row["Institution Name"] ||
+    row["Company Name"] ||
+    row["College / Org"] ||
+    row["College"] ||
+    "";
+  const email =
+    row["Email"] || row["Official Email"] || row["Work Email"] || "";
+  const summary =
+    row["Program Interested"] ||
+    row["Internship Pathway"] ||
+    row["Partnership Requirements"] ||
+    row["Hiring Requirement"] ||
+    row["Audience Role"] ||
+    row["Message"] ||
+    "";
+
+  const statusRaw = fu["Status"] || fu.status || "New";
+  const validStatuses = new Set<CrmStatus>([
+    "New",
+    "Contacted",
+    "Qualified",
+    "Enrolled",
+    "Closed",
+  ]);
+  const status: CrmStatus = validStatuses.has(statusRaw as CrmStatus)
+    ? (statusRaw as CrmStatus)
+    : "New";
+
+  return {
+    referenceId,
+    enquiryType,
+    timestamp: row["Timestamp"] || "",
+    primaryName,
+    organization,
+    email,
+    phone: row["Phone"] || "",
+    summary,
+    sourcePage: row["Source Page"] || "",
+    resumeRef: row["Resume Ref"] || "",
+    rawFields: row,
+    status,
+    assignedTo: fu["Assigned To"] || fu.assignedTo || "",
+    followUpDate: fu["Follow-up Date"] || fu.followUpDate || "",
+    callNotes: fu["Call Notes"] || fu.callNotes || "",
+    updatedBy: fu["Updated By"] || fu.updatedBy || "",
+    updatedAt: fu["Updated At"] || fu.updatedAt || "",
+  };
+}
+
+export async function verifySheetTeamMember(input: {
+  name: string;
+  passcode: string;
+}): Promise<{ name: string; role: TeamRole } | null> {
+  const config = getAppsScriptConfig();
+  if (config) {
+    try {
+      const res = await callAppsScript<{
+        matched?: boolean;
+        member?: { name: string; role: TeamRole };
+      }>("teamAuthVerify", {
+        name: input.name,
+        passcode: input.passcode,
+      });
+      if (res.matched && res.member) {
+        return res.member;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (canUseLocalFallback()) {
+    const store = await readLocalStore();
+    const targetName = input.name.trim().toLowerCase();
+    const found = store.members.find(
+      (m) =>
+        m.active &&
+        m.name.trim().toLowerCase() === targetName &&
+        m.passcode === input.passcode.trim()
+    );
+    if (found) {
+      return { name: found.name, role: found.role };
+    }
+  }
+
+  return null;
+}
+
+export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
+  const config = getAppsScriptConfig();
+  if (config) {
+    const data = await callAppsScript<{
+      enquiries: Array<Record<string, string>>;
+      crmFollowups: Array<Record<string, string>>;
+      sspRecords: Array<Record<string, string>>;
+      tasks: Array<Record<string, string>>;
+      standups: Array<Record<string, string>>;
+      partnerships: Array<Record<string, string>>;
+      placements: Array<Record<string, string>>;
+      members: Array<Record<string, string>>;
+    }>("teamBootstrap");
+
+    const followupMap = new Map<string, Record<string, string>>();
+    for (const fu of data.crmFollowups || []) {
+      if (fu["Reference ID"]) {
+        followupMap.set(fu["Reference ID"], fu);
+      }
+    }
+
+    const enquiries = (data.enquiries || [])
+      .map((row) => normalizeEnquiryRow(row, followupMap))
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+    const sspRecords: SspRecord[] = (data.sspRecords || [])
+      .map((r) => ({
+        timestamp: r["Timestamp"] || "",
+        referenceId: r["Reference ID"] || "",
+        fullName: r["Full Name"] || "",
+        dob: r["DOB"] || "",
+        gender: r["Gender"] || "",
+        bloodGroup: r["Blood Group"] || "",
+        phone: r["Phone"] || "",
+        whatsapp: r["WhatsApp"] || "",
+        email: r["Email"] || "",
+        currentCity: r["Current City"] || "",
+        permanentAddress: r["Permanent Address"] || "",
+        pinCode: r["Pin Code"] || "",
+        aadhaarOrRegNo: r["Aadhaar Last4 / Reg No"] || "",
+        collegeOrSchool: r["College / School"] || "",
+        department: r["Department"] || "",
+        yearOrBatch: r["Year / Batch"] || "",
+        qualification: r["Qualification"] || "",
+        sspTrack: r["SSP Track"] || "",
+        careerGoal: r["Career Goal"] || "",
+        ageGroup: r["Age Group"] || "adult_18_plus",
+        guardianName: r["Guardian Name"] || "",
+        guardianRelation: r["Guardian Relation"] || "",
+        guardianPhone: r["Guardian Phone"] || "",
+        emergencyContact: r["Emergency Contact"] || "",
+        programFee: r["Program Fee"] || "",
+        discountOrScholarship: r["Discount / Scholarship"] || "",
+        amountPaid: r["Amount Paid"] || "",
+        paymentMode: r["Payment Mode"] || "",
+        transactionRef: r["Transaction Ref"] || "",
+        counselorName: r["Counselor Name"] || "",
+        batchStartDate: r["Batch Start Date"] || "",
+        photoUrl: r["Photo Drive URL"] || "",
+        studentSignatureUrl: r["Student Signature URL"] || "",
+        guardianSignatureUrl: r["Guardian Signature URL"] || "",
+        documentUrl: r["Document Drive URL"] || "",
+        onboardedBy: r["Onboarded By"] || "",
+      }))
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+    const tasks: TeamTaskRecord[] = (data.tasks || []).map((t) => ({
+      taskId: t["Task ID"] || "",
+      title: t["Title"] || "",
+      description: t["Description"] || "",
+      assignee: t["Assignee"] || "",
+      priority: (t["Priority"] as TaskPriority) || "Medium",
+      dueDate: t["Due Date"] || "",
+      status: (t["Status"] as TaskStatus) || "Todo",
+      createdBy: t["Created By"] || "",
+      updatedAt: t["Updated At"] || "",
+    }));
+
+    const standups: StandupRecord[] = (data.standups || [])
+      .map((s) => ({
+        standupId: s["Standup ID"] || "",
+        date: s["Date"] || "",
+        memberName: s["Member Name"] || "",
+        role: (s["Role"] as TeamRole) || "Ops",
+        yesterday: s["Yesterday"] || "",
+        today: s["Today"] || "",
+        blockers: s["Blockers"] || "",
+        submittedAt: s["Submitted At"] || "",
+      }))
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+
+    const partnerships: PartnershipRecord[] = (data.partnerships || []).map(
+      (p) => ({
+        partnerId: p["Partner ID"] || "",
+        category: (p["Category"] as PartnerCategory) || "College",
+        organizationName: p["Organization Name"] || "",
+        location: p["Location"] || "",
+        contactPerson: p["Contact Person"] || "",
+        phone: p["Phone"] || "",
+        email: p["Email"] || "",
+        stage: (p["Stage"] as PartnerStage) || "Outreach",
+        nextActionDate: p["Next Action Date"] || "",
+        drivesOrRolesCount: p["Drives / Roles Count"] || "0",
+        owner: p["Owner"] || "",
+        notes: p["Notes"] || "",
+        updatedAt: p["Updated At"] || "",
+      })
+    );
+
+    const placements: PlacementRecord[] = (data.placements || []).map((p) => ({
+      recordId: p["Record ID"] || "",
+      studentName: p["Student Name"] || "",
+      phone: p["Phone"] || "",
+      email: p["Email"] || "",
+      cohortBatch: p["Cohort / Batch"] || "",
+      sspTrack: p["SSP Track"] || "",
+      attendancePct: Number(p["Attendance %"] || 0),
+      progressPct: Number(p["Progress %"] || 0),
+      resumeReady: p["Resume Ready"] === "Yes" ? "Yes" : "No",
+      interviewCompany: p["Interview Company"] || "",
+      outcome: (p["Outcome"] as PlacementOutcome) || "In Training",
+      notes: p["Notes"] || "",
+      updatedBy: p["Updated By"] || "",
+      updatedAt: p["Updated At"] || "",
+    }));
+
+    const members: TeamMemberRecord[] = (data.members || []).map((m) => ({
+      memberId: m["Member ID"] || "",
+      name: m["Name"] || "",
+      role: (m["Role"] as TeamRole) || "Ops",
+      active: String(m["Active"]).toLowerCase() !== "false",
+      addedBy: m["Added By"] || "",
+      updatedAt: m["Updated At"] || "",
+    }));
+
+    return {
+      storageMode: "apps_script",
+      enquiries,
+      sspRecords,
+      tasks,
+      standups,
+      partnerships,
+      placements,
+      members,
+    };
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error(
+      "GOOGLE_APPS_SCRIPT_URL must be configured to run the Team App in production."
+    );
+  }
+
+  const [store, localEnquiries] = await Promise.all([
+    readLocalStore(),
+    readLocalEnquirySubmissions(),
+  ]);
+
+  const followupMap = new Map<string, Record<string, string>>();
+  for (const fu of store.crmFollowups) {
+    followupMap.set(fu.referenceId, {
+      status: fu.status,
+      assignedTo: fu.assignedTo,
+      followUpDate: fu.followUpDate,
+      callNotes: fu.callNotes,
+      updatedBy: fu.updatedBy,
+      updatedAt: fu.updatedAt,
+    });
+  }
+
+  const enquiries = localEnquiries
+    .map((row) => normalizeEnquiryRow(row, followupMap))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+  return {
+    storageMode: "local_dev",
+    enquiries,
+    sspRecords: store.sspRecords,
+    tasks: store.tasks,
+    standups: store.standups,
+    partnerships: store.partnerships,
+    placements: store.placements,
+    members: store.members.map((m) => ({
+      memberId: m.memberId,
+      name: m.name,
+      role: m.role,
+      active: m.active,
+      addedBy: m.addedBy,
+      updatedAt: m.updatedAt,
+    })),
+  };
+}
+
+function generateId(prefix: string): string {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const rand = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `${prefix}-${datePart}-${rand}`;
+}
+
+export async function createSspOnboarding(
+  input: SspOnboardingInput,
+  actorName: string
+): Promise<{
+  referenceId: string;
+  storageMode: "apps_script" | "local_dev";
+  record: SspRecord;
+}> {
+  const referenceId = generateId("SSP");
+  const timestampIso = new Date().toISOString();
+  const config = getAppsScriptConfig();
+
+  if (config) {
+    const res = await callAppsScript<{
+      referenceId: string;
+      mediaUrls?: {
+        photoUrl?: string;
+        studentSignatureUrl?: string;
+        guardianSignatureUrl?: string;
+        documentUrl?: string;
+      };
+    }>("sspOnboard", {
+      referenceId,
+      timestampIso,
+      record: {
+        ...input,
+        photoDataUrl: undefined,
+        studentSignatureDataUrl: undefined,
+        guardianSignatureDataUrl: undefined,
+        documentDataUrl: undefined,
+        onboardedBy: actorName,
+      },
+      media: {
+        photoDataUrl: input.photoDataUrl,
+        studentSignatureDataUrl: input.studentSignatureDataUrl,
+        guardianSignatureDataUrl: input.guardianSignatureDataUrl,
+        documentDataUrl: input.documentDataUrl,
+      },
+    });
+
+    const record: SspRecord = {
+      timestamp: timestampIso,
+      referenceId: res.referenceId || referenceId,
+      fullName: input.fullName,
+      dob: input.dob,
+      gender: input.gender,
+      bloodGroup: input.bloodGroup,
+      phone: input.phone,
+      whatsapp: input.whatsapp,
+      email: input.email,
+      currentCity: input.currentCity,
+      permanentAddress: input.permanentAddress,
+      pinCode: input.pinCode,
+      aadhaarOrRegNo: input.aadhaarOrRegNo,
+      collegeOrSchool: input.collegeOrSchool,
+      department: input.department,
+      yearOrBatch: input.yearOrBatch,
+      qualification: input.qualification,
+      sspTrack: input.sspTrack,
+      careerGoal: input.careerGoal,
+      ageGroup: input.ageGroup,
+      guardianName: input.guardianName,
+      guardianRelation: input.guardianRelation,
+      guardianPhone: input.guardianPhone,
+      emergencyContact: input.emergencyContact,
+      programFee: input.programFee,
+      discountOrScholarship: input.discountOrScholarship,
+      amountPaid: input.amountPaid,
+      paymentMode: input.paymentMode,
+      transactionRef: input.transactionRef,
+      counselorName: input.counselorName,
+      batchStartDate: input.batchStartDate,
+      photoUrl: res.mediaUrls?.photoUrl || "",
+      studentSignatureUrl: res.mediaUrls?.studentSignatureUrl || "",
+      guardianSignatureUrl: res.mediaUrls?.guardianSignatureUrl || "",
+      documentUrl: res.mediaUrls?.documentUrl || "",
+      onboardedBy: actorName,
+    };
+
+    return { referenceId, storageMode: "apps_script", record };
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const record: SspRecord = {
+    timestamp: timestampIso,
+    referenceId,
+    fullName: input.fullName,
+    dob: input.dob,
+    gender: input.gender,
+    bloodGroup: input.bloodGroup,
+    phone: input.phone,
+    whatsapp: input.whatsapp,
+    email: input.email,
+    currentCity: input.currentCity,
+    permanentAddress: input.permanentAddress,
+    pinCode: input.pinCode,
+    aadhaarOrRegNo: input.aadhaarOrRegNo,
+    collegeOrSchool: input.collegeOrSchool,
+    department: input.department,
+    yearOrBatch: input.yearOrBatch,
+    qualification: input.qualification,
+    sspTrack: input.sspTrack,
+    careerGoal: input.careerGoal,
+    ageGroup: input.ageGroup,
+    guardianName: input.guardianName,
+    guardianRelation: input.guardianRelation,
+    guardianPhone: input.guardianPhone,
+    emergencyContact: input.emergencyContact,
+    programFee: input.programFee,
+    discountOrScholarship: input.discountOrScholarship,
+    amountPaid: input.amountPaid,
+    paymentMode: input.paymentMode,
+    transactionRef: input.transactionRef,
+    counselorName: input.counselorName,
+    batchStartDate: input.batchStartDate,
+    photoUrl: input.photoDataUrl,
+    studentSignatureUrl: input.studentSignatureDataUrl,
+    guardianSignatureUrl: input.guardianSignatureDataUrl || "",
+    documentUrl: input.documentDataUrl ? `local://${input.documentName || "doc"}` : "",
+    onboardedBy: actorName,
+  };
+
+  store.sspRecords.unshift(record);
+  await writeLocalStore(store);
+
+  return { referenceId, storageMode: "local_dev", record };
+}
+
+export async function upsertCrmFollowup(
+  input: CrmFollowupInput,
+  actorName: string
+) {
+  const updatedAt = new Date().toISOString();
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "crm",
+      row: [
+        input.referenceId,
+        input.enquiryType,
+        input.status,
+        input.assignedTo,
+        input.followUpDate,
+        input.callNotes,
+        actorName,
+        updatedAt,
+      ],
+    });
+    return { updatedAt };
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.crmFollowups.findIndex(
+    (item) => item.referenceId === input.referenceId
+  );
+  const next = { ...input, updatedBy: actorName, updatedAt };
+  if (idx >= 0) store.crmFollowups[idx] = next;
+  else store.crmFollowups.unshift(next);
+  await writeLocalStore(store);
+  return { updatedAt };
+}
+
+export async function upsertTeamTask(
+  input: TeamTaskInput,
+  actorName: string
+): Promise<TeamTaskRecord> {
+  const taskId = input.taskId?.trim() || generateId("TSK");
+  const updatedAt = new Date().toISOString();
+  const record: TeamTaskRecord = {
+    taskId,
+    title: input.title,
+    description: input.description,
+    assignee: input.assignee,
+    priority: input.priority,
+    dueDate: input.dueDate,
+    status: input.status,
+    createdBy: actorName,
+    updatedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "tasks",
+      row: [
+        record.taskId,
+        record.title,
+        record.description,
+        record.assignee,
+        record.priority,
+        record.dueDate,
+        record.status,
+        record.createdBy,
+        record.updatedAt,
+      ],
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.tasks.findIndex((t) => t.taskId === taskId);
+  if (idx >= 0) store.tasks[idx] = record;
+  else store.tasks.unshift(record);
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function upsertDailyStandup(
+  input: DailyStandupInput,
+  actorName: string,
+  actorRole: TeamRole
+): Promise<StandupRecord> {
+  const standupId = input.standupId?.trim() || generateId("STD");
+  const submittedAt = new Date().toISOString();
+  const record: StandupRecord = {
+    standupId,
+    date: input.date,
+    memberName: actorName,
+    role: actorRole,
+    yesterday: input.yesterday,
+    today: input.today,
+    blockers: input.blockers || "None",
+    submittedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "standups",
+      row: [
+        record.standupId,
+        record.date,
+        record.memberName,
+        record.role,
+        record.yesterday,
+        record.today,
+        record.blockers,
+        record.submittedAt,
+      ],
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  store.standups.unshift(record);
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function upsertPartnership(
+  input: PartnershipInput,
+  actorName: string
+): Promise<PartnershipRecord> {
+  const partnerId = input.partnerId?.trim() || generateId("PRT");
+  const updatedAt = new Date().toISOString();
+  const record: PartnershipRecord = {
+    partnerId,
+    category: input.category,
+    organizationName: input.organizationName,
+    location: input.location,
+    contactPerson: input.contactPerson,
+    phone: input.phone,
+    email: input.email,
+    stage: input.stage,
+    nextActionDate: input.nextActionDate,
+    drivesOrRolesCount: input.drivesOrRolesCount || "0",
+    owner: input.owner || actorName,
+    notes: input.notes,
+    updatedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "partnerships",
+      row: [
+        record.partnerId,
+        record.category,
+        record.organizationName,
+        record.location,
+        record.contactPerson,
+        record.phone,
+        record.email,
+        record.stage,
+        record.nextActionDate,
+        record.drivesOrRolesCount,
+        record.owner,
+        record.notes,
+        record.updatedAt,
+      ],
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.partnerships.findIndex((p) => p.partnerId === partnerId);
+  if (idx >= 0) store.partnerships[idx] = record;
+  else store.partnerships.unshift(record);
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function upsertCohortPlacement(
+  input: CohortPlacementInput,
+  actorName: string
+): Promise<PlacementRecord> {
+  const recordId = input.recordId?.trim() || generateId("PLC");
+  const updatedAt = new Date().toISOString();
+  const record: PlacementRecord = {
+    recordId,
+    studentName: input.studentName,
+    phone: input.phone,
+    email: input.email,
+    cohortBatch: input.cohortBatch,
+    sspTrack: input.sspTrack,
+    attendancePct: input.attendancePct,
+    progressPct: input.progressPct,
+    resumeReady: input.resumeReady,
+    interviewCompany: input.interviewCompany,
+    outcome: input.outcome,
+    notes: input.notes,
+    updatedBy: actorName,
+    updatedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "placements",
+      row: [
+        record.recordId,
+        record.studentName,
+        record.phone,
+        record.email,
+        record.cohortBatch,
+        record.sspTrack,
+        String(record.attendancePct),
+        String(record.progressPct),
+        record.resumeReady,
+        record.interviewCompany,
+        record.outcome,
+        record.notes,
+        record.updatedBy,
+        record.updatedAt,
+      ],
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.placements.findIndex((p) => p.recordId === recordId);
+  if (idx >= 0) store.placements[idx] = record;
+  else store.placements.unshift(record);
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function upsertTeamMember(
+  input: TeamMemberInput,
+  actorName: string
+): Promise<TeamMemberRecord> {
+  const memberId = input.memberId?.trim() || generateId("MBR");
+  const updatedAt = new Date().toISOString();
+  const record: TeamMemberRecord = {
+    memberId,
+    name: input.name,
+    role: input.role,
+    active: input.active,
+    addedBy: actorName,
+    updatedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    await callAppsScript("teamUpsert", {
+      module: "members",
+      row: [
+        record.memberId,
+        record.name,
+        record.role,
+        input.passcode,
+        record.active ? "true" : "false",
+        record.addedBy,
+        record.updatedAt,
+      ],
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.members.findIndex((m) => m.memberId === memberId);
+  const full = { ...record, passcode: input.passcode };
+  if (idx >= 0) store.members[idx] = full;
+  else store.members.unshift(full);
+  await writeLocalStore(store);
+  return record;
+}
