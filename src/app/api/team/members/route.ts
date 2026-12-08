@@ -11,9 +11,9 @@ export async function POST(request: NextRequest) {
   const auth = await requireTeamSession(request);
   if (!auth.ok) return auth.response;
 
-  if (auth.session.role !== "Admin") {
+  if (auth.session.role !== "Admin" && auth.session.role !== "Founder") {
     return NextResponse.json(
-      { ok: false, error: "Only Admins can manage team members." },
+      { ok: false, error: "Only Founders or Admins can manage team members." },
       { status: 403 }
     );
   }

@@ -28,9 +28,10 @@ import type {
   WorkspaceData,
 } from "./src/lib/types";
 import { colors, radius } from "./src/theme/tokens";
+import { useKeyboardHeight } from "./src/lib/keyboard";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { CrmScreen } from "./src/screens/CrmScreen";
-import { SspScreen } from "./src/screens/SspScreen";
+import { SspScreen, type SspPrefillDraft } from "./src/screens/SspScreen";
 import { TasksScreen } from "./src/screens/TasksScreen";
 import { PartnersScreen } from "./src/screens/PartnersScreen";
 import { CohortScreen } from "./src/screens/CohortScreen";
@@ -49,11 +50,13 @@ const TABS: Array<{
 ];
 
 function MainApp() {
+  const keyboardHeight = useKeyboardHeight();
   const [booting, setBooting] = useState(true);
   const [session, setSession] = useState<TeamSessionInfo | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>("crm");
+  const [sspPrefill, setSspPrefill] = useState<SspPrefillDraft | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [membersOpen, setMembersOpen] = useState(false);
 
@@ -252,7 +255,7 @@ function MainApp() {
         </View>
 
         <View style={styles.headerRight}>
-          {session.role === "Admin" ? (
+          {session.role === "Admin" || session.role === "Founder" ? (
             <Pressable
               onPress={() => setMembersOpen(true)}
               style={styles.headerBtn}
@@ -299,12 +302,18 @@ function MainApp() {
                 refreshing={refreshing}
                 onRefresh={loadWorkspace}
                 onUpdated={handleEnquiryUpdated}
+                onOnboardToSsp={(draft) => {
+                  setSspPrefill(draft);
+                  setActiveTab("ssp");
+                }}
               />
             ) : null}
             {activeTab === "ssp" ? (
               <SspScreen
                 sspRecords={workspace.sspRecords}
                 currentUserName={session.name}
+                prefillDraft={sspPrefill}
+                onPrefillConsumed={() => setSspPrefill(null)}
                 refreshing={refreshing}
                 onRefresh={loadWorkspace}
                 onCreated={handleSspCreated}
@@ -342,39 +351,41 @@ function MainApp() {
         )}
       </View>
 
-      {/* Native Bottom Tab Bar */}
-      <View style={styles.tabBar}>
-        {TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={styles.tabItem}
-            >
-              <View
-                style={[
-                  styles.tabIconWrap,
-                  active && styles.tabIconWrapActive,
-                ]}
+      {/* Native Bottom Tab Bar (hidden while soft keyboard is open) */}
+      {keyboardHeight === 0 ? (
+        <View style={styles.tabBar}>
+          {TABS.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setActiveTab(tab.key)}
+                style={styles.tabItem}
               >
-                <Feather
-                  name={tab.icon}
-                  size={18}
-                  color={active ? colors.cobalt : colors.textMuted}
-                />
-              </View>
-              <Text
-                style={[styles.tabLabel, active && styles.tabLabelActive]}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <View
+                  style={[
+                    styles.tabIconWrap,
+                    active && styles.tabIconWrapActive,
+                  ]}
+                >
+                  <Feather
+                    name={tab.icon}
+                    size={18}
+                    color={active ? colors.cobalt : colors.textMuted}
+                  />
+                </View>
+                <Text
+                  style={[styles.tabLabel, active && styles.tabLabelActive]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
-      {session.role === "Admin" && workspace ? (
+      {(session.role === "Admin" || session.role === "Founder") && workspace ? (
         <TeamMembersModal
           visible={membersOpen}
           onClose={() => setMembersOpen(false)}

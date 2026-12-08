@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Image,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -16,6 +15,11 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { submitSspOnboarding } from "../lib/api";
 import {
+  extractDriveThumbnail,
+  safeOpenUrl,
+  useKeyboardHeight,
+} from "../lib/keyboard";
+import {
   SSP_BLOOD_GROUPS,
   SSP_GENDERS,
   SSP_PAYMENT_MODES,
@@ -25,6 +29,7 @@ import {
 import { colors, radius, spacing } from "../theme/tokens";
 import {
   Card,
+  DateField,
   EmptyState,
   Field,
   FilterChip,
@@ -44,19 +49,33 @@ const STEP_LABELS = [
   "5. Photo & Sign",
 ] as const;
 
+export interface SspPrefillDraft {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  collegeOrSchool?: string;
+  qualification?: string;
+  sspTrack?: string;
+}
+
 export function SspScreen({
   sspRecords,
   currentUserName,
+  prefillDraft,
+  onPrefillConsumed,
   refreshing,
   onRefresh,
   onCreated,
 }: {
   sspRecords: SspRecord[];
   currentUserName: string;
+  prefillDraft?: SspPrefillDraft | null;
+  onPrefillConsumed?: () => void;
   refreshing: boolean;
   onRefresh: () => void;
   onCreated: (record: SspRecord) => void;
 }) {
+  const keyboardHeight = useKeyboardHeight();
   const [mode, setMode] = useState<"form" | "list">("form");
   const [step, setStep] = useState(0);
   const [scrollEnabled, setScrollEnabled] = useState(true);
@@ -113,7 +132,84 @@ export function SspScreen({
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createdRef, setCreatedRef] = useState("");
+
+  useEffect(() => {
+    if (!prefillDraft) return;
+    setMode("form");
+    setStep(0);
+    if (prefillDraft.fullName) setFullName(prefillDraft.fullName);
+    if (prefillDraft.phone) setPhone(prefillDraft.phone);
+    if (prefillDraft.email) setEmail(prefillDraft.email);
+    if (prefillDraft.collegeOrSchool)
+      setCollegeOrSchool(prefillDraft.collegeOrSchool);
+    if (prefillDraft.qualification)
+      setQualification(prefillDraft.qualification);
+    if (prefillDraft.sspTrack) setSspTrack(prefillDraft.sspTrack);
+    onPrefillConsumed?.();
+  }, [prefillDraft, onPrefillConsumed]);
+
+  function validateStep(targetStep: number): boolean {
+    const errs: Record<string, string> = {};
+    if (targetStep === 0) {
+      if (fullName.trim().length < 2) errs.fullName = "Student full name is required";
+      if (dob.trim().length < 4) errs.dob = "Date of birth is required (YYYY-MM-DD)";
+      if (aadhaarOrRegNo.trim().length < 4)
+        errs.aadhaarOrRegNo = "Enter Aadhaar last-4 digits or Reg No";
+      if (!/^[+\d\s\-()]{7,24}$/.test(phone.trim()))
+        errs.phone = "Enter a valid phone number";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+        errs.email = "Enter a valid email address";
+      if (currentCity.trim().length < 2) errs.currentCity = "City is required";
+      if (!/^\d{4,10}$/.test(pinCode.trim()))
+        errs.pinCode = "Enter a valid 4–10 digit PIN code";
+      if (permanentAddress.trim().length < 5)
+        errs.permanentAddress = "Permanent address is required";
+    } else if (targetStep === 1) {
+      if (collegeOrSchool.trim().length < 2)
+        errs.collegeOrSchool = "College or school name is required";
+      if (department.trim().length < 2)
+        errs.department = "Department or stream is required";
+      if (yearOrBatch.trim().length < 1)
+        errs.yearOrBatch = "Year / batch is required";
+      if (qualification.trim().length < 2)
+        errs.qualification = "Qualification is required";
+    } else if (targetStep === 2) {
+      if (ageGroup === "under_18") {
+        if (guardianName.trim().length < 2)
+          errs.guardianName = "Guardian name is required for under-18";
+        if (!/^[+\d\s\-()]{7,24}$/.test(guardianPhone.trim()))
+          errs.guardianPhone = "Valid guardian phone required for under-18";
+      }
+      if (emergencyContact.trim().length < 5)
+        errs.emergencyContact = "Emergency contact name & phone required";
+    } else if (targetStep === 3) {
+      if (counselorName.trim().length < 2)
+        errs.counselorName = "Counselor / referral name is required";
+    } else if (targetStep === 4) {
+      if (!photoDataUrl) errs.photoDataUrl = "Student photo is required";
+      if (!studentSignatureDataUrl)
+        errs.studentSignatureDataUrl = "Student digital signature is required";
+      if (ageGroup === "under_18" && !guardianSignatureDataUrl)
+        errs.guardianSignatureDataUrl = "Guardian signature is required for under-18";
+      if (!declarationConsent || !termsRefundConsent)
+        errs.consents = "Both declarations must be enabled before submitting";
+    }
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setErrorMsg(Object.values(errs)[0]);
+      return false;
+    }
+    setErrorMsg("");
+    return true;
+  }
+
+  function handleNextStep() {
+    if (!validateStep(step)) return;
+    setStep((s) => Math.min(4, s + 1));
+  }
 
   async function pickDocument() {
     try {
@@ -168,10 +264,18 @@ export function SspScreen({
     setDocumentName("");
     setDeclarationConsent(false);
     setTermsRefundConsent(false);
+    setFieldErrors({});
     setErrorMsg("");
   }
 
   async function handleSubmit() {
+    for (let s = 0; s <= 4; s += 1) {
+      if (!validateStep(s)) {
+        setStep(s);
+        return;
+      }
+    }
+
     setErrorMsg("");
     setCreatedRef("");
     setSubmitting(true);
@@ -231,9 +335,13 @@ export function SspScreen({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: Math.max(36, keyboardHeight + 36) },
+      ]}
       scrollEnabled={scrollEnabled}
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         mode === "list" ? (
           <RefreshControl
@@ -322,13 +430,15 @@ export function SspScreen({
                   required
                   value={fullName}
                   onChangeText={setFullName}
+                  error={fieldErrors.fullName}
                 />
-                <Field
+                <DateField
                   label="Date of Birth (YYYY-MM-DD)"
                   required
                   value={dob}
                   onChangeText={setDob}
                   placeholder="2004-05-12"
+                  error={fieldErrors.dob}
                 />
 
                 <Text style={styles.subLabel}>GENDER</Text>
@@ -361,6 +471,7 @@ export function SspScreen({
                   value={aadhaarOrRegNo}
                   onChangeText={setAadhaarOrRegNo}
                   placeholder="4821 or REG-104"
+                  error={fieldErrors.aadhaarOrRegNo}
                 />
                 <Field
                   label="Phone"
@@ -368,6 +479,7 @@ export function SspScreen({
                   keyboardType="phone-pad"
                   value={phone}
                   onChangeText={setPhone}
+                  error={fieldErrors.phone}
                 />
                 <Field
                   label="WhatsApp"
@@ -383,6 +495,7 @@ export function SspScreen({
                   autoCapitalize="none"
                   value={email}
                   onChangeText={setEmail}
+                  error={fieldErrors.email}
                 />
                 <View style={styles.twoCol}>
                   <View style={{ flex: 1 }}>
@@ -391,6 +504,7 @@ export function SspScreen({
                       required
                       value={currentCity}
                       onChangeText={setCurrentCity}
+                      error={fieldErrors.currentCity}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -400,6 +514,7 @@ export function SspScreen({
                       keyboardType="numeric"
                       value={pinCode}
                       onChangeText={setPinCode}
+                      error={fieldErrors.pinCode}
                     />
                   </View>
                 </View>
@@ -409,6 +524,7 @@ export function SspScreen({
                   multiline
                   value={permanentAddress}
                   onChangeText={setPermanentAddress}
+                  error={fieldErrors.permanentAddress}
                 />
               </>
             ) : null}
@@ -421,6 +537,7 @@ export function SspScreen({
                   required
                   value={collegeOrSchool}
                   onChangeText={setCollegeOrSchool}
+                  error={fieldErrors.collegeOrSchool}
                 />
                 <Field
                   label="Department / Stream"
@@ -428,6 +545,7 @@ export function SspScreen({
                   value={department}
                   onChangeText={setDepartment}
                   placeholder="CSE, IT, BCA..."
+                  error={fieldErrors.department}
                 />
                 <Field
                   label="Year / Batch"
@@ -435,6 +553,7 @@ export function SspScreen({
                   value={yearOrBatch}
                   onChangeText={setYearOrBatch}
                   placeholder="Final Year 2026"
+                  error={fieldErrors.yearOrBatch}
                 />
                 <Field
                   label="Qualification"
@@ -442,6 +561,7 @@ export function SspScreen({
                   value={qualification}
                   onChangeText={setQualification}
                   placeholder="B.E / B.Sc / Higher Secondary"
+                  error={fieldErrors.qualification}
                 />
                 <Text style={styles.subLabel}>SSP PATHWAY TRACK *</Text>
                 <View style={styles.wrapChips}>
@@ -486,6 +606,7 @@ export function SspScreen({
                   required={ageGroup === "under_18"}
                   value={guardianName}
                   onChangeText={setGuardianName}
+                  error={fieldErrors.guardianName}
                 />
                 <Field
                   label="Guardian Relation"
@@ -498,6 +619,7 @@ export function SspScreen({
                   keyboardType="phone-pad"
                   value={guardianPhone}
                   onChangeText={setGuardianPhone}
+                  error={fieldErrors.guardianPhone}
                 />
                 <Field
                   label="Emergency Contact (Name & Phone)"
@@ -505,6 +627,7 @@ export function SspScreen({
                   value={emergencyContact}
                   onChangeText={setEmergencyContact}
                   placeholder="Suresh (Father) - 9876500000"
+                  error={fieldErrors.emergencyContact}
                 />
               </>
             ) : null}
@@ -558,12 +681,13 @@ export function SspScreen({
                   required
                   value={counselorName}
                   onChangeText={setCounselorName}
+                  error={fieldErrors.counselorName}
                 />
-                <Field
+                <DateField
                   label="Batch Start Date (YYYY-MM-DD)"
                   value={batchStartDate}
                   onChangeText={setBatchStartDate}
-                  placeholder="2026-12-15"
+                  showQuickDates
                 />
               </>
             ) : null}
@@ -576,6 +700,7 @@ export function SspScreen({
                 <NativePhotoPicker
                   value={photoDataUrl}
                   onChange={setPhotoDataUrl}
+                  error={fieldErrors.photoDataUrl}
                 />
 
                 <NativeSignaturePad
@@ -586,6 +711,7 @@ export function SspScreen({
                   onDrawingStateChange={(drawing) =>
                     setScrollEnabled(!drawing)
                   }
+                  error={fieldErrors.studentSignatureDataUrl}
                 />
 
                 {ageGroup === "under_18" ? (
@@ -597,6 +723,7 @@ export function SspScreen({
                     onDrawingStateChange={(drawing) =>
                       setScrollEnabled(!drawing)
                     }
+                    error={fieldErrors.guardianSignatureDataUrl}
                   />
                 ) : null}
 
@@ -659,7 +786,7 @@ export function SspScreen({
                 <PrimaryButton
                   title="Next Step"
                   icon="chevron-right"
-                  onPress={() => setStep((s) => Math.min(4, s + 1))}
+                  onPress={handleNextStep}
                   style={{ flex: 1 }}
                 />
               ) : (
@@ -682,76 +809,104 @@ export function SspScreen({
         />
       ) : (
         <View style={styles.list}>
-          {sspRecords.map((rec) => (
-            <Card key={rec.referenceId}>
-              <View style={styles.recTop}>
-                <View style={styles.recAvatar}>
-                  {rec.photoUrl && rec.photoUrl.startsWith("data:image") ? (
-                    <Image
-                      source={{ uri: rec.photoUrl }}
-                      style={styles.recImg}
-                    />
-                  ) : (
-                    <Feather name="user" size={22} color={colors.cobalt} />
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.recHeaderRow}>
-                    <Text style={styles.refCode}>{rec.referenceId}</Text>
-                    <Text style={styles.dateText}>
-                      {formatShortDate(rec.timestamp)}
+          {sspRecords.map((rec) => {
+            const thumbUrl = extractDriveThumbnail(rec.photoUrl);
+            return (
+              <Card key={rec.referenceId}>
+                <View style={styles.recTop}>
+                  <View style={styles.recAvatar}>
+                    {thumbUrl ? (
+                      <Image
+                        source={{ uri: thumbUrl }}
+                        style={styles.recImg}
+                      />
+                    ) : (
+                      <Feather name="user" size={22} color={colors.cobalt} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.recHeaderRow}>
+                      <Text style={styles.refCode}>{rec.referenceId}</Text>
+                      <Text style={styles.dateText}>
+                        {formatShortDate(rec.timestamp)}
+                      </Text>
+                    </View>
+                    <Text style={styles.recName}>{rec.fullName}</Text>
+                    <Text style={styles.recSub}>
+                      {rec.sspTrack} · {rec.collegeOrSchool}
                     </Text>
                   </View>
-                  <Text style={styles.recName}>{rec.fullName}</Text>
-                  <Text style={styles.recSub}>
-                    {rec.sspTrack} · {rec.collegeOrSchool}
-                  </Text>
                 </View>
-              </View>
 
-              <View style={styles.recBadges}>
-                <StatusBadge
-                  label={`Paid ₹${rec.amountPaid || "0"} · ${rec.paymentMode}`}
-                  tone="success"
-                />
-                <StatusBadge
-                  label={`Counselor: ${rec.counselorName}`}
-                  tone="info"
-                />
-              </View>
+                <View style={styles.recBadges}>
+                  <StatusBadge
+                    label={`Paid ₹${rec.amountPaid || "0"} · ${rec.paymentMode}`}
+                    tone="success"
+                  />
+                  <StatusBadge
+                    label={`Counselor: ${rec.counselorName}`}
+                    tone="info"
+                  />
+                </View>
 
-              <View style={styles.driveLinks}>
-                {rec.photoUrl && rec.photoUrl.startsWith("http") ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(rec.photoUrl)}
-                    style={styles.driveBtn}
-                  >
-                    <Feather name="external-link" size={13} color={colors.navy} />
-                    <Text style={styles.driveBtnText}>Photo (Drive)</Text>
-                  </Pressable>
-                ) : null}
-                {rec.studentSignatureUrl &&
-                rec.studentSignatureUrl.startsWith("http") ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(rec.studentSignatureUrl)}
-                    style={styles.driveBtn}
-                  >
-                    <Feather name="edit-3" size={13} color={colors.navy} />
-                    <Text style={styles.driveBtnText}>Student Sign</Text>
-                  </Pressable>
-                ) : null}
-                {rec.documentUrl && rec.documentUrl.startsWith("http") ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(rec.documentUrl)}
-                    style={styles.driveBtn}
-                  >
-                    <Feather name="file-text" size={13} color={colors.navy} />
-                    <Text style={styles.driveBtnText}>Document</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </Card>
-          ))}
+                <View style={styles.driveLinks}>
+                  {rec.photoUrl && rec.photoUrl.startsWith("http") ? (
+                    <Pressable
+                      onPress={() => safeOpenUrl(rec.photoUrl, "photo")}
+                      style={styles.driveBtn}
+                    >
+                      <Feather
+                        name="external-link"
+                        size={13}
+                        color={colors.navy}
+                      />
+                      <Text style={styles.driveBtnText}>Photo (Drive)</Text>
+                    </Pressable>
+                  ) : null}
+                  {rec.studentSignatureUrl &&
+                  rec.studentSignatureUrl.startsWith("http") ? (
+                    <Pressable
+                      onPress={() =>
+                        safeOpenUrl(rec.studentSignatureUrl, "signature")
+                      }
+                      style={styles.driveBtn}
+                    >
+                      <Feather name="edit-3" size={13} color={colors.navy} />
+                      <Text style={styles.driveBtnText}>Student Sign</Text>
+                    </Pressable>
+                  ) : null}
+                  {rec.guardianSignatureUrl &&
+                  rec.guardianSignatureUrl.startsWith("http") ? (
+                    <Pressable
+                      onPress={() =>
+                        safeOpenUrl(
+                          rec.guardianSignatureUrl,
+                          "guardian signature"
+                        )
+                      }
+                      style={styles.driveBtn}
+                    >
+                      <Feather name="edit-3" size={13} color={colors.tealText} />
+                      <Text style={styles.driveBtnText}>Guardian Sign</Text>
+                    </Pressable>
+                  ) : null}
+                  {rec.documentUrl && rec.documentUrl.startsWith("http") ? (
+                    <Pressable
+                      onPress={() => safeOpenUrl(rec.documentUrl, "document")}
+                      style={styles.driveBtn}
+                    >
+                      <Feather
+                        name="file-text"
+                        size={13}
+                        color={colors.navy}
+                      />
+                      <Text style={styles.driveBtnText}>Document</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </Card>
+            );
+          })}
         </View>
       )}
     </ScrollView>

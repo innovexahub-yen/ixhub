@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { TeamRole } from "../validation/team.ts";
+import { TEAM_ROLES, type TeamRole } from "../validation/team.ts";
 
 export const TEAM_SESSION_COOKIE = "ixhub_team_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -45,12 +45,7 @@ export function parseConfiguredTeamUsers(
   try {
     const parsed = JSON.parse(rawJson);
     if (!Array.isArray(parsed)) return [];
-    const validRoles = new Set<TeamRole>([
-      "Admin",
-      "Counselor",
-      "Placement",
-      "Ops",
-    ]);
+    const validRoles = new Set<TeamRole>(TEAM_ROLES);
     return parsed
       .filter(
         (u): u is { name: string; role?: string; passcode: string } =>

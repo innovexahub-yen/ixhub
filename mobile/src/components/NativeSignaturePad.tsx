@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Image,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -32,6 +33,41 @@ export function NativeSignaturePad({
   const [paths, setPaths] = useState<string[]>([]);
   const [currentPath, setCurrentPath] = useState("");
   const currentPathRef = useRef("");
+  const onChangeRef = useRef(onChange);
+  const onDrawingRef = useRef(onDrawingStateChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onDrawingRef.current = onDrawingStateChange;
+  }, [onChange, onDrawingStateChange]);
+
+  // Capture PNG only after React commits the updated <Path> list to the SVG view
+  useEffect(() => {
+    if (paths.length === 0) return;
+    let cancelled = false;
+    const handle = requestAnimationFrame(async () => {
+      if (cancelled || !captureContainerRef.current) return;
+      try {
+        const base64 = await captureRef(
+          captureContainerRef as unknown as Parameters<typeof captureRef>[0],
+          {
+            format: "png",
+            quality: 0.9,
+            result: "base64",
+          }
+        );
+        if (!cancelled) {
+          onChangeRef.current(`data:image/png;base64,${base64}`);
+        }
+      } catch {
+        // ignore capture errors
+      }
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(handle);
+    };
+  }, [paths]);
 
   const panResponder = useMemo(
     () =>
@@ -39,7 +75,7 @@ export function NativeSignaturePad({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (evt) => {
-          onDrawingStateChange?.(true);
+          onDrawingRef.current?.(true);
           const { locationX, locationY } = evt.nativeEvent;
           const start = `M${locationX.toFixed(1)},${locationY.toFixed(1)}`;
           currentPathRef.current = start;
@@ -51,38 +87,19 @@ export function NativeSignaturePad({
           currentPathRef.current = next;
           setCurrentPath(next);
         },
-        onPanResponderRelease: async () => {
-          onDrawingStateChange?.(false);
+        onPanResponderRelease: () => {
+          onDrawingRef.current?.(false);
           const finished = currentPathRef.current;
           currentPathRef.current = "";
           setCurrentPath("");
           if (!finished) return;
           setPaths((prev) => [...prev, finished]);
-
-          requestAnimationFrame(async () => {
-            if (!captureContainerRef.current) return;
-            try {
-              const base64 = await captureRef(
-                captureContainerRef as unknown as Parameters<
-                  typeof captureRef
-                >[0],
-                {
-                  format: "png",
-                  quality: 0.9,
-                  result: "base64",
-                }
-              );
-              onChange(`data:image/png;base64,${base64}`);
-            } catch {
-              // ignore snapshot errors
-            }
-          });
         },
         onPanResponderTerminate: () => {
-          onDrawingStateChange?.(false);
+          onDrawingRef.current?.(false);
         },
       }),
-    [onChange, onDrawingStateChange]
+    []
   );
 
   function handleClear() {
@@ -127,6 +144,13 @@ export function NativeSignaturePad({
           style={styles.canvasBg}
           {...panResponder.panHandlers}
         >
+          {paths.length === 0 && value ? (
+            <Image
+              source={{ uri: value }}
+              style={styles.savedPreview}
+              resizeMode="contain"
+            />
+          ) : null}
           <Svg style={StyleSheet.absoluteFill}>
             {paths.map((d, idx) => (
               <Path
@@ -224,6 +248,13 @@ const styles = StyleSheet.create({
   canvasBg: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  savedPreview: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   baseline: {
     position: "absolute",

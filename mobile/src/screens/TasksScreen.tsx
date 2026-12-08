@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { saveDailyStandup, saveTeamTask } from "../lib/api";
+import { useKeyboardHeight } from "../lib/keyboard";
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -20,6 +21,7 @@ import {
 import { colors, radius, spacing } from "../theme/tokens";
 import {
   Card,
+  DateField,
   EmptyState,
   Field,
   FilterChip,
@@ -48,6 +50,7 @@ export function TasksScreen({
   onTaskSaved: (task: TaskRecord) => void;
   onStandupSaved: (standup: StandupRecord) => void;
 }) {
+  const keyboardHeight = useKeyboardHeight();
   const [subTab, setSubTab] = useState<"tasks" | "standups">("tasks");
   const [statusFilter, setStatusFilter] = useState<"all" | TaskStatus>("all");
 
@@ -100,6 +103,14 @@ export function TasksScreen({
   }
 
   async function handleSaveTask() {
+    if (title.trim().length < 2) {
+      setTaskError("Enter a task title (at least 2 characters).");
+      return;
+    }
+    if (!assignee.trim()) {
+      setTaskError("Enter an assignee name.");
+      return;
+    }
     setSavingTask(true);
     setTaskError("");
     try {
@@ -139,6 +150,10 @@ export function TasksScreen({
   }
 
   async function handlePostStandup() {
+    if (yesterday.trim().length < 2 || todayPlan.trim().length < 2) {
+      setStandupError("Fill in both Yesterday and Today updates.");
+      return;
+    }
     setSavingStandup(true);
     setStandupError("");
     try {
@@ -164,7 +179,12 @@ export function TasksScreen({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: Math.max(32, keyboardHeight + 32) },
+      ]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -301,7 +321,7 @@ export function TasksScreen({
         <View style={styles.list}>
           <Card>
             <Text style={styles.cardHeader}>Daily Standup Check-in</Text>
-            <Field
+            <DateField
               label="Date (YYYY-MM-DD)"
               value={standupDate}
               onChangeText={setStandupDate}
@@ -394,11 +414,11 @@ export function TasksScreen({
           value={assignee}
           onChangeText={setAssignee}
         />
-        <Field
+        <DateField
           label="Due Date (YYYY-MM-DD)"
           value={dueDate}
           onChangeText={setDueDate}
-          placeholder="2026-12-15"
+          showQuickDates
         />
 
         <Text style={styles.sectionLabel}>PRIORITY</Text>

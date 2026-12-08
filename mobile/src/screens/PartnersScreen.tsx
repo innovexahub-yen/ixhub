@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,6 +9,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { savePartnership } from "../lib/api";
+import { safeOpenUrl } from "../lib/keyboard";
 import {
   PARTNER_CATEGORIES,
   PARTNER_STAGES,
@@ -20,6 +20,7 @@ import {
 import { colors, radius, spacing } from "../theme/tokens";
 import {
   Card,
+  DateField,
   EmptyState,
   Field,
   FilterChip,
@@ -106,6 +107,22 @@ export function PartnersScreen({
   }
 
   async function handleSave() {
+    if (organizationName.trim().length < 2) {
+      setError("Organization or college name is required.");
+      return;
+    }
+    if (location.trim().length < 2) {
+      setError("Location is required.");
+      return;
+    }
+    if (contactPerson.trim().length < 2) {
+      setError("Contact person is required.");
+      return;
+    }
+    if (!/^[+\d\s\-()]{7,24}$/.test(phone.trim())) {
+      setError("Enter a valid phone number.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -233,7 +250,10 @@ export function PartnersScreen({
                 <View style={styles.quickActions}>
                   <Pressable
                     onPress={() =>
-                      Linking.openURL(`tel:${item.phone.replace(/[^\d+]/g, "")}`)
+                      safeOpenUrl(
+                        `tel:${item.phone.replace(/[^\d+]/g, "")}`,
+                        "phone dialer"
+                      )
                     }
                     style={styles.iconBtn}
                   >
@@ -242,7 +262,9 @@ export function PartnersScreen({
                   </Pressable>
                   {item.email ? (
                     <Pressable
-                      onPress={() => Linking.openURL(`mailto:${item.email}`)}
+                      onPress={() =>
+                        safeOpenUrl(`mailto:${item.email}`, "email app")
+                      }
                       style={styles.iconBtn}
                     >
                       <Feather name="mail" size={14} color={colors.navy} />
@@ -317,11 +339,11 @@ export function PartnersScreen({
           value={email}
           onChangeText={setEmail}
         />
-        <Field
+        <DateField
           label="Next Action Date (YYYY-MM-DD)"
           value={nextActionDate}
           onChangeText={setNextActionDate}
-          placeholder="2026-12-18"
+          showQuickDates
         />
         <Field
           label="Drives / Roles Count"

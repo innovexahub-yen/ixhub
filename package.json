@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/validation/enquiries.test.ts src/lib/server/integrations.test.ts src/lib/validation/team.test.ts src/lib/server/teamAuth.test.ts"
+    "test": "node --test src/lib/validation/enquiries.test.ts src/lib/server/integrations.test.ts src/lib/validation/team.test.ts src/lib/server/teamAuth.test.ts src/lib/server/teamService.test.ts"
   },
   "dependencies": {
     "framer-motion": "^15.0.1",

@@ -317,7 +317,7 @@ export function TeamAppShell() {
               </button>
             )}
 
-            {session.role === "Admin" && (
+            {(session.role === "Admin" || session.role === "Founder") && (
               <button
                 type="button"
                 onClick={() => setMembersModalOpen(true)}
@@ -488,7 +488,7 @@ export function TeamAppShell() {
         </div>
       </nav>
 
-      {session.role === "Admin" && workspace && (
+      {(session.role === "Admin" || session.role === "Founder") && workspace && (
         <TeamMembersModal
           open={membersModalOpen}
           onClose={() => setMembersModalOpen(false)}

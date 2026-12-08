@@ -20,6 +20,7 @@ import {
 } from "../lib/api";
 import { TEAM_ROLES, type TeamRole, type TeamSessionInfo } from "../lib/types";
 import { colors, radius, spacing } from "../theme/tokens";
+import { useKeyboardHeight } from "../lib/keyboard";
 import { Field, PrimaryButton } from "../components/UiPrimitives";
 
 export function LoginScreen({
@@ -27,6 +28,7 @@ export function LoginScreen({
 }: {
   onAuthenticated: (session: TeamSessionInfo) => void;
 }) {
+  const keyboardHeight = useKeyboardHeight();
   const [serverUrl, setServerUrl] = useState(DEFAULT_SERVER_URL);
   const [showServerConfig, setShowServerConfig] = useState(false);
   const [directory, setDirectory] = useState<
@@ -97,12 +99,16 @@ export function LoginScreen({
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: Math.max(spacing.xxl, keyboardHeight + 28) },
+          ]}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           <View style={styles.brandHeader}>
             <View style={styles.logoFrame}>
@@ -203,6 +209,7 @@ export function LoginScreen({
                   onChangeText={setPasscode}
                   placeholder="Enter passcode"
                   placeholderTextColor={colors.textMuted}
+                  selectionColor={colors.cobalt}
                   secureTextEntry={!showPass}
                   autoCapitalize="none"
                   style={styles.passInput}
@@ -242,14 +249,14 @@ export function LoginScreen({
                   label="API Server URL"
                   value={serverUrl}
                   onChangeText={setServerUrl}
-                  placeholder="https://ixhub.in"
+                  placeholder="https://www.ixhub.in"
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="url"
                 />
                 <View style={styles.presetRow}>
                   <Pressable
-                    onPress={() => setServerUrl("https://ixhub.in")}
+                    onPress={() => setServerUrl("https://www.ixhub.in")}
                     style={styles.presetBtn}
                   >
                     <Text style={styles.presetText}>Production</Text>
@@ -389,21 +396,21 @@ const styles = StyleSheet.create({
   },
   roleRow: {
     flexDirection: "row",
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 3,
-    gap: 3,
+    flexWrap: "wrap",
+    gap: 6,
   },
   roleSegment: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSubtle,
     alignItems: "center",
   },
   roleSegmentActive: {
     backgroundColor: colors.navy,
+    borderColor: colors.navy,
   },
   roleSegmentText: {
     fontSize: 12,

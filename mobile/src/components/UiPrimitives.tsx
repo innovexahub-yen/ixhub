@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { addDaysIso, useKeyboardHeight } from "../lib/keyboard";
 import { cardShadow, colors, radius, spacing } from "../theme/tokens";
 
 export type BadgeTone =
@@ -187,6 +188,7 @@ export function Field({
       </Text>
       <TextInput
         placeholderTextColor={colors.textMuted}
+        selectionColor={colors.cobalt}
         {...inputProps}
         style={[
           styles.input,
@@ -195,6 +197,69 @@ export function Field({
           inputProps.style,
         ]}
       />
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+export function DateField({
+  label,
+  value,
+  onChangeText,
+  required,
+  error,
+  placeholder = "YYYY-MM-DD",
+  showQuickDates = false,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (val: string) => void;
+  required?: boolean;
+  error?: string;
+  placeholder?: string;
+  showQuickDates?: boolean;
+}) {
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={styles.fieldLabel}>
+        {label}
+        {required ? <Text style={{ color: colors.dangerText }}> *</Text> : null}
+      </Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textMuted}
+        keyboardType="numbers-and-punctuation"
+        selectionColor={colors.cobalt}
+        maxLength={10}
+        style={[styles.input, error ? styles.inputError : null]}
+      />
+      {showQuickDates ? (
+        <View style={styles.quickDateRow}>
+          {[
+            { label: "Today", days: 0 },
+            { label: "+3 Days", days: 3 },
+            { label: "+7 Days", days: 7 },
+          ].map((preset) => (
+            <Pressable
+              key={preset.label}
+              onPress={() => onChangeText(addDaysIso(preset.days))}
+              style={styles.quickDateChip}
+            >
+              <Text style={styles.quickDateText}>{preset.label}</Text>
+            </Pressable>
+          ))}
+          {value ? (
+            <Pressable
+              onPress={() => onChangeText("")}
+              style={styles.quickDateChip}
+            >
+              <Text style={styles.quickDateText}>Clear</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
   );
@@ -279,6 +344,8 @@ export function SheetModal({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const keyboardHeight = useKeyboardHeight();
+
   return (
     <Modal
       visible={visible}
@@ -286,7 +353,7 @@ export function SheetModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.modalSafe}>
+      <SafeAreaView style={styles.modalSafe} edges={["top", "bottom"]}>
         <View style={styles.modalHeader}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={styles.modalTitle}>{title}</Text>
@@ -303,12 +370,16 @@ export function SheetModal({
           </Pressable>
         </View>
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={{ flex: 1 }}
         >
           <ScrollView
-            contentContainerStyle={styles.modalScroll}
+            contentContainerStyle={[
+              styles.modalScroll,
+              { paddingBottom: Math.max(40, keyboardHeight + 36) },
+            ]}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
           >
             {children}
           </ScrollView>
@@ -447,6 +518,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.dangerText,
     fontWeight: "500",
+  },
+  quickDateRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 6,
+  },
+  quickDateChip: {
+    borderRadius: radius.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  quickDateText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.navy,
   },
   primaryBtn: {
     backgroundColor: colors.cobalt,

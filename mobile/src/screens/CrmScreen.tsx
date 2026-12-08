@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { saveCrmFollowup } from "../lib/api";
+import { safeOpenUrl, useKeyboardHeight } from "../lib/keyboard";
 import {
   CRM_STATUSES,
   type CrmStatus,
@@ -19,6 +19,7 @@ import {
 import { colors, radius, spacing } from "../theme/tokens";
 import {
   Card,
+  DateField,
   EmptyState,
   Field,
   FilterChip,
@@ -30,6 +31,7 @@ import {
   StatusBadge,
   toneForStatus,
 } from "../components/UiPrimitives";
+import type { SspPrefillDraft } from "./SspScreen";
 
 export function CrmScreen({
   enquiries,
@@ -37,13 +39,16 @@ export function CrmScreen({
   refreshing,
   onRefresh,
   onUpdated,
+  onOnboardToSsp,
 }: {
   enquiries: EnquiryRecord[];
   currentUserName: string;
   refreshing: boolean;
   onRefresh: () => void;
   onUpdated: (refId: string, patch: Partial<EnquiryRecord>) => void;
+  onOnboardToSsp?: (draft: SspPrefillDraft) => void;
 }) {
+  const keyboardHeight = useKeyboardHeight();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | CrmStatus>("all");
@@ -127,19 +132,23 @@ export function CrmScreen({
   }
 
   function dial(phone: string) {
-    Linking.openURL(`tel:${phone.replace(/[^\d+]/g, "")}`);
+    safeOpenUrl(`tel:${phone.replace(/[^\d+]/g, "")}`, "phone dialer");
   }
 
   function openWhatsApp(phone: string) {
     const digits = phone.replace(/[^\d]/g, "");
     const normalized = digits.length === 10 ? `91${digits}` : digits;
-    Linking.openURL(`https://wa.me/${normalized}`);
+    safeOpenUrl(`https://wa.me/${normalized}`, "WhatsApp");
   }
 
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: Math.max(32, keyboardHeight + 24) },
+      ]}
+      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -305,7 +314,9 @@ export function CrmScreen({
                   ) : null}
                   {item.email ? (
                     <Pressable
-                      onPress={() => Linking.openURL(`mailto:${item.email}`)}
+                      onPress={() =>
+                        safeOpenUrl(`mailto:${item.email}`, "email app")
+                      }
                       style={styles.iconAction}
                     >
                       <Feather name="mail" size={14} color={colors.navy} />
@@ -358,11 +369,11 @@ export function CrmScreen({
           placeholder="Team member name"
         />
 
-        <Field
+        <DateField
           label="Next Follow-up Date (YYYY-MM-DD)"
           value={followUpDate}
           onChangeText={setFollowUpDate}
-          placeholder="2026-12-12"
+          showQuickDates
         />
 
         <Field
@@ -396,16 +407,40 @@ export function CrmScreen({
         subtitle={detail?.referenceId}
         onClose={() => setDetail(null)}
       >
-        {detail
-          ? Object.entries(detail.rawFields)
+        {detail ? (
+          <>
+            {(detail.enquiryType === "student" ||
+              detail.enquiryType === "internship") &&
+            onOnboardToSsp ? (
+              <PrimaryButton
+                title="Prefill SSP Onboarding Form"
+                icon="user-plus"
+                onPress={() => {
+                  const raw = detail.rawFields || {};
+                  onOnboardToSsp({
+                    fullName: detail.primaryName,
+                    phone: detail.phone,
+                    email: detail.email,
+                    collegeOrSchool:
+                      raw["College / Org"] || raw["College"] || detail.organization,
+                    qualification: raw["Qualification"] || "",
+                    sspTrack: raw["Program Interested"] || "",
+                  });
+                  setDetail(null);
+                }}
+                style={{ marginBottom: 14 }}
+              />
+            ) : null}
+            {Object.entries(detail.rawFields)
               .filter(([k, v]) => !k.startsWith("_") && Boolean(v))
               .map(([k, v]) => (
                 <View key={k} style={styles.detailRow}>
                   <Text style={styles.detailKey}>{k}</Text>
                   <Text style={styles.detailVal}>{v}</Text>
                 </View>
-              ))
-          : null}
+              ))}
+          </>
+        ) : null}
       </SheetModal>
     </ScrollView>
   );

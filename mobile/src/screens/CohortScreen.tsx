@@ -98,7 +98,33 @@ export function CohortScreen({
     setModalOpen(true);
   }
 
+  function clampPct(raw: string): number {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return 0;
+    return Math.min(100, Math.max(0, Math.round(n)));
+  }
+
+  function stepPct(
+    setter: React.Dispatch<React.SetStateAction<string>>,
+    current: string,
+    delta: number
+  ) {
+    setter(String(Math.min(100, Math.max(0, clampPct(current) + delta))));
+  }
+
   async function handleSave() {
+    if (studentName.trim().length < 2) {
+      setError("Student name is required.");
+      return;
+    }
+    if (!/^[+\d\s\-()]{7,24}$/.test(phone.trim())) {
+      setError("Enter a valid phone number.");
+      return;
+    }
+    if (cohortBatch.trim().length < 2) {
+      setError("Cohort / batch name is required.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -109,8 +135,8 @@ export function CohortScreen({
         email,
         cohortBatch,
         sspTrack,
-        attendancePct: Number(attendancePct) || 0,
-        progressPct: Number(progressPct) || 0,
+        attendancePct: clampPct(attendancePct),
+        progressPct: clampPct(progressPct),
         resumeReady,
         interviewCompany,
         outcome,
@@ -294,19 +320,47 @@ export function CohortScreen({
         <View style={styles.twoCol}>
           <View style={{ flex: 1 }}>
             <Field
-              label="Attendance %"
+              label="Attendance % (0–100)"
               keyboardType="numeric"
               value={attendancePct}
               onChangeText={setAttendancePct}
             />
+            <View style={styles.stepperRow}>
+              <Pressable
+                onPress={() => stepPct(setAttendancePct, attendancePct, -5)}
+                style={styles.stepChip}
+              >
+                <Text style={styles.stepChipText}>-5%</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => stepPct(setAttendancePct, attendancePct, 5)}
+                style={styles.stepChip}
+              >
+                <Text style={styles.stepChipText}>+5%</Text>
+              </Pressable>
+            </View>
           </View>
           <View style={{ flex: 1 }}>
             <Field
-              label="Progress %"
+              label="Progress % (0–100)"
               keyboardType="numeric"
               value={progressPct}
               onChangeText={setProgressPct}
             />
+            <View style={styles.stepperRow}>
+              <Pressable
+                onPress={() => stepPct(setProgressPct, progressPct, -5)}
+                style={styles.stepChip}
+              >
+                <Text style={styles.stepChipText}>-5%</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => stepPct(setProgressPct, progressPct, 5)}
+                style={styles.stepChip}
+              >
+                <Text style={styles.stepChipText}>+5%</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
 
@@ -444,7 +498,18 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   wrapChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
-  twoCol: { flexDirection: "row", gap: 10 },
+  twoCol: { flexDirection: "row", gap: 10, marginBottom: 10 },
+  stepperRow: { flexDirection: "row", gap: 6, marginTop: -8, marginBottom: 6 },
+  stepChip: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 5,
+    borderRadius: radius.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceSubtle,
+  },
+  stepChipText: { fontSize: 11.5, fontWeight: "700", color: colors.navy },
   modalActions: { flexDirection: "row", gap: 10, marginTop: 8 },
   errMsg: { color: colors.dangerText, fontSize: 12, marginBottom: 8 },
 });

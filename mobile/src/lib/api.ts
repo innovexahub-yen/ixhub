@@ -14,12 +14,16 @@ import type {
 const TOKEN_KEY = "ixhub_team_bearer_token";
 const SERVER_URL_KEY = "ixhub_team_server_url";
 
-export const DEFAULT_SERVER_URL = "https://ixhub.in";
+export const DEFAULT_SERVER_URL = "https://www.ixhub.in";
 
 export async function getStoredServerUrl(): Promise<string> {
   try {
     const val = await SecureStore.getItemAsync(SERVER_URL_KEY);
-    return val?.trim() || DEFAULT_SERVER_URL;
+    const trimmed = val?.trim();
+    if (!trimmed || trimmed === "https://ixhub.in") {
+      return DEFAULT_SERVER_URL;
+    }
+    return trimmed;
   } catch {
     return DEFAULT_SERVER_URL;
   }

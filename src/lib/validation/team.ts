@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const TEAM_ROLES = ["Admin", "Counselor", "Placement", "Ops"] as const;
+export const TEAM_ROLES = [
+  "Founder",
+  "Admin",
+  "Counselor",
+  "Placement",
+  "Ops",
+] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
 export const CRM_STATUSES = [
