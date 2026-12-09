@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getAppsScriptConfig } from "./appsScript.ts";
+import { hashPasscode, verifyPasscodeHash } from "./teamAuth.ts";
 import type {
   CohortPlacementInput,
   CrmFollowupInput,
@@ -410,7 +411,7 @@ export async function verifySheetTeamMember(input: {
       (m) =>
         m.active &&
         m.name.trim().toLowerCase() === targetName &&
-        m.passcode === input.passcode.trim()
+        verifyPasscodeHash(m.passcode, input.passcode)
     );
     if (found) {
       return { name: found.name, role: found.role };
@@ -432,7 +433,7 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       partnerships: Array<Record<string, string>>;
       placements: Array<Record<string, string>>;
       members: Array<Record<string, string>>;
-    }>("teamBootstrap");
+    }>("teamBootstrap", { limit: 500 });
 
     const followupMap = new Map<string, Record<string, string>>();
     for (const fu of data.crmFollowups || []) {
@@ -758,18 +759,29 @@ export async function upsertCrmFollowup(
   const updatedAt = new Date().toISOString();
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      input.referenceId,
+      input.enquiryType,
+      input.status,
+      input.assignedTo,
+      input.followUpDate,
+      input.callNotes,
+      actorName,
+      updatedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "crm",
-      row: [
-        input.referenceId,
-        input.enquiryType,
-        input.status,
-        input.assignedTo,
-        input.followUpDate,
-        input.callNotes,
-        actorName,
-        updatedAt,
-      ],
+      fields: {
+        "Reference ID": input.referenceId,
+        "Enquiry Type": input.enquiryType,
+        Status: input.status,
+        "Assigned To": input.assignedTo,
+        "Follow-up Date": input.followUpDate,
+        "Call Notes": input.callNotes,
+        "Updated By": actorName,
+        "Updated At": updatedAt,
+      },
+      row,
     });
     return { updatedAt };
   }
@@ -809,19 +821,31 @@ export async function upsertTeamTask(
 
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      record.taskId,
+      record.title,
+      record.description,
+      record.assignee,
+      record.priority,
+      record.dueDate,
+      record.status,
+      record.createdBy,
+      record.updatedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "tasks",
-      row: [
-        record.taskId,
-        record.title,
-        record.description,
-        record.assignee,
-        record.priority,
-        record.dueDate,
-        record.status,
-        record.createdBy,
-        record.updatedAt,
-      ],
+      fields: {
+        "Task ID": record.taskId,
+        Title: record.title,
+        Description: record.description,
+        Assignee: record.assignee,
+        Priority: record.priority,
+        "Due Date": record.dueDate,
+        Status: record.status,
+        "Created By": record.createdBy,
+        "Updated At": record.updatedAt,
+      },
+      row,
     });
     return record;
   }
@@ -858,18 +882,29 @@ export async function upsertDailyStandup(
 
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      record.standupId,
+      record.date,
+      record.memberName,
+      record.role,
+      record.yesterday,
+      record.today,
+      record.blockers,
+      record.submittedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "standups",
-      row: [
-        record.standupId,
-        record.date,
-        record.memberName,
-        record.role,
-        record.yesterday,
-        record.today,
-        record.blockers,
-        record.submittedAt,
-      ],
+      fields: {
+        "Standup ID": record.standupId,
+        Date: record.date,
+        "Member Name": record.memberName,
+        Role: record.role,
+        Yesterday: record.yesterday,
+        Today: record.today,
+        Blockers: record.blockers,
+        "Submitted At": record.submittedAt,
+      },
+      row,
     });
     return record;
   }
@@ -879,7 +914,9 @@ export async function upsertDailyStandup(
   }
 
   const store = await readLocalStore();
-  store.standups.unshift(record);
+  const idx = store.standups.findIndex((s) => s.standupId === standupId);
+  if (idx >= 0) store.standups[idx] = record;
+  else store.standups.unshift(record);
   await writeLocalStore(store);
   return record;
 }
@@ -908,23 +945,39 @@ export async function upsertPartnership(
 
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      record.partnerId,
+      record.category,
+      record.organizationName,
+      record.location,
+      record.contactPerson,
+      record.phone,
+      record.email,
+      record.stage,
+      record.nextActionDate,
+      record.drivesOrRolesCount,
+      record.owner,
+      record.notes,
+      record.updatedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "partnerships",
-      row: [
-        record.partnerId,
-        record.category,
-        record.organizationName,
-        record.location,
-        record.contactPerson,
-        record.phone,
-        record.email,
-        record.stage,
-        record.nextActionDate,
-        record.drivesOrRolesCount,
-        record.owner,
-        record.notes,
-        record.updatedAt,
-      ],
+      fields: {
+        "Partner ID": record.partnerId,
+        Category: record.category,
+        "Organization Name": record.organizationName,
+        Location: record.location,
+        "Contact Person": record.contactPerson,
+        Phone: record.phone,
+        Email: record.email,
+        Stage: record.stage,
+        "Next Action Date": record.nextActionDate,
+        "Drives / Roles Count": record.drivesOrRolesCount,
+        Owner: record.owner,
+        Notes: record.notes,
+        "Updated At": record.updatedAt,
+      },
+      row,
     });
     return record;
   }
@@ -966,24 +1019,41 @@ export async function upsertCohortPlacement(
 
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      record.recordId,
+      record.studentName,
+      record.phone,
+      record.email,
+      record.cohortBatch,
+      record.sspTrack,
+      String(record.attendancePct),
+      String(record.progressPct),
+      record.resumeReady,
+      record.interviewCompany,
+      record.outcome,
+      record.notes,
+      record.updatedBy,
+      record.updatedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "placements",
-      row: [
-        record.recordId,
-        record.studentName,
-        record.phone,
-        record.email,
-        record.cohortBatch,
-        record.sspTrack,
-        String(record.attendancePct),
-        String(record.progressPct),
-        record.resumeReady,
-        record.interviewCompany,
-        record.outcome,
-        record.notes,
-        record.updatedBy,
-        record.updatedAt,
-      ],
+      fields: {
+        "Record ID": record.recordId,
+        "Student Name": record.studentName,
+        Phone: record.phone,
+        Email: record.email,
+        "Cohort / Batch": record.cohortBatch,
+        "SSP Track": record.sspTrack,
+        "Attendance %": String(record.attendancePct),
+        "Progress %": String(record.progressPct),
+        "Resume Ready": record.resumeReady,
+        "Interview Company": record.interviewCompany,
+        Outcome: record.outcome,
+        Notes: record.notes,
+        "Updated By": record.updatedBy,
+        "Updated At": record.updatedAt,
+      },
+      row,
     });
     return record;
   }
@@ -1006,6 +1076,7 @@ export async function upsertTeamMember(
 ): Promise<TeamMemberRecord> {
   const memberId = input.memberId?.trim() || generateId("MBR");
   const updatedAt = new Date().toISOString();
+  const hashedPasscode = hashPasscode(input.passcode);
   const record: TeamMemberRecord = {
     memberId,
     name: input.name,
@@ -1017,17 +1088,27 @@ export async function upsertTeamMember(
 
   const config = getAppsScriptConfig();
   if (config) {
+    const row = [
+      record.memberId,
+      record.name,
+      record.role,
+      hashedPasscode,
+      record.active ? "true" : "false",
+      record.addedBy,
+      record.updatedAt,
+    ];
     await callAppsScript("teamUpsert", {
       module: "members",
-      row: [
-        record.memberId,
-        record.name,
-        record.role,
-        input.passcode,
-        record.active ? "true" : "false",
-        record.addedBy,
-        record.updatedAt,
-      ],
+      fields: {
+        "Member ID": record.memberId,
+        Name: record.name,
+        Role: record.role,
+        Passcode: hashedPasscode,
+        Active: record.active ? "true" : "false",
+        "Added By": record.addedBy,
+        "Updated At": record.updatedAt,
+      },
+      row,
     });
     return record;
   }
@@ -1038,9 +1119,34 @@ export async function upsertTeamMember(
 
   const store = await readLocalStore();
   const idx = store.members.findIndex((m) => m.memberId === memberId);
-  const full = { ...record, passcode: input.passcode };
+  const full = { ...record, passcode: hashedPasscode };
   if (idx >= 0) store.members[idx] = full;
   else store.members.unshift(full);
   await writeLocalStore(store);
   return record;
+}
+
+export async function fetchTeamDriveMedia(fileIdOrUrl: string): Promise<{
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  buffer: Buffer;
+}> {
+  const res = await callAppsScript<{
+    fileId: string;
+    fileName?: string;
+    mimeType?: string;
+    base64?: string;
+  }>("teamGetMedia", { fileId: fileIdOrUrl });
+
+  if (!res.base64) {
+    throw new Error("Empty media payload returned from Drive.");
+  }
+
+  return {
+    fileId: res.fileId || fileIdOrUrl,
+    fileName: res.fileName || "ixhub-media",
+    mimeType: res.mimeType || "application/octet-stream",
+    buffer: Buffer.from(res.base64, "base64"),
+  };
 }

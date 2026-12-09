@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { TEAM_ROLES, type TeamRole } from "../validation/team.ts";
 
 export const TEAM_SESSION_COOKIE = "ixhub_team_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // 24 hours
 
 export interface ConfiguredTeamUser {
   name: string;
@@ -18,9 +18,7 @@ export interface TeamSession {
 }
 
 function getSessionSecret(): string {
-  const configured =
-    process.env.TEAM_SESSION_SECRET?.trim() ||
-    process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim();
+  const configured = process.env.TEAM_SESSION_SECRET?.trim();
   if (configured) return configured;
 
   if (process.env.NODE_ENV !== "production") {
@@ -28,8 +26,39 @@ function getSessionSecret(): string {
   }
 
   throw new Error(
-    "TEAM_SESSION_SECRET must be configured in production for team authentication."
+    "TEAM_SESSION_SECRET must be configured independently in production for team authentication."
   );
+}
+
+export function hashPasscode(passcode: string): string {
+  const clean = passcode.trim();
+  if (clean.startsWith("sha256$")) return clean;
+  const salt = crypto.randomBytes(16).toString("hex");
+  const digest = crypto
+    .createHash("sha256")
+    .update(`${salt}:${clean}`, "utf8")
+    .digest("hex");
+  return `sha256$${salt}$${digest}`;
+}
+
+export function verifyPasscodeHash(stored: string, candidate: string): boolean {
+  const saved = stored.trim();
+  const input = candidate.trim();
+  if (!saved || !input) return false;
+
+  if (saved.startsWith("sha256$")) {
+    const parts = saved.split("$");
+    if (parts.length !== 3) return false;
+    const [, salt, expectedHex] = parts;
+    const actualHex = crypto
+      .createHash("sha256")
+      .update(`${salt}:${input}`, "utf8")
+      .digest("hex");
+    return safeEqualSecret(actualHex, expectedHex);
+  }
+
+  // Backwards-compatible fallback for legacy plaintext rows
+  return safeEqualSecret(saved, input);
 }
 
 export function safeEqualSecret(a: string, b: string): boolean {
@@ -170,6 +199,17 @@ export function verifyTeamSessionToken(token: string | undefined): TeamSession |
     }
     if (decoded.exp < Math.floor(Date.now() / 1000)) {
       return null;
+    }
+    if (decoded.authSource === "env_user") {
+      const activeUsers = parseConfiguredTeamUsers();
+      if (
+        activeUsers.length > 0 &&
+        !activeUsers.some(
+          (u) => u.name.toLowerCase() === decoded.name.toLowerCase()
+        )
+      ) {
+        return null;
+      }
     }
     return decoded;
   } catch {

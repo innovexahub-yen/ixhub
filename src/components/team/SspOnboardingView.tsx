@@ -969,102 +969,115 @@ export function SspOnboardingView({
         </div>
       ) : (
         <div className="space-y-3">
-          {sspRecords.map((rec) => (
-            <article
-              key={rec.referenceId}
-              className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs"
-            >
-              <div className="flex items-start gap-3">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F7F9FC]">
-                  {rec.photoUrl && rec.photoUrl.startsWith("data:image") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={rec.photoUrl}
-                      alt={rec.fullName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[#3558F7]">
-                      <UserCheck className="h-6 w-6" />
+          {sspRecords.map((rec) => {
+            const toMediaHref = (raw: string) =>
+              raw && raw.startsWith("http")
+                ? `/api/team/media?url=${encodeURIComponent(raw)}`
+                : raw;
+            const photoSrc = toMediaHref(rec.photoUrl);
+            const studentSigHref = toMediaHref(rec.studentSignatureUrl);
+            const guardianSigHref = toMediaHref(rec.guardianSignatureUrl);
+            const docHref = toMediaHref(rec.documentUrl);
+
+            return (
+              <article
+                key={rec.referenceId}
+                className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F7F9FC]">
+                    {photoSrc &&
+                    (photoSrc.startsWith("data:image") ||
+                      photoSrc.startsWith("/api/team/media")) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={photoSrc}
+                        alt={rec.fullName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#3558F7]">
+                        <UserCheck className="h-6 w-6" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-[#3558F7]">
+                        {rec.referenceId}
+                      </span>
+                      <span className="text-[11px] text-[#475569]">
+                        {formatShortDate(rec.timestamp)}
+                      </span>
                     </div>
+                    <h3 className="mt-0.5 font-display text-base font-bold text-[#192952]">
+                      {rec.fullName}
+                    </h3>
+                    <p className="text-xs text-[#475569]">
+                      {rec.sspTrack} · {rec.collegeOrSchool}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <StatusBadge
+                        label={`Paid: ₹${rec.amountPaid || "0"} (${rec.paymentMode})`}
+                        tone="green"
+                      />
+                      <StatusBadge
+                        label={`Counselor: ${rec.counselorName}`}
+                        tone="blue"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-[#F1F5F9] pt-2.5 text-xs">
+                  {rec.photoUrl && rec.photoUrl.startsWith("http") && (
+                    <a
+                      href={photoSrc}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#3558F7]" />
+                      Photo (Private)
+                    </a>
+                  )}
+                  {studentSigHref && (
+                    <a
+                      href={studentSigHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
+                    >
+                      <PenTool className="h-3.5 w-3.5 text-[#3558F7]" />
+                      Student Signature
+                    </a>
+                  )}
+                  {guardianSigHref && (
+                    <a
+                      href={guardianSigHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
+                    >
+                      <PenTool className="h-3.5 w-3.5 text-teal-600" />
+                      Guardian Signature
+                    </a>
+                  )}
+                  {rec.documentUrl && rec.documentUrl.startsWith("http") && (
+                    <a
+                      href={docHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#3558F7]" />
+                      ID / Resume
+                    </a>
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-[#3558F7]">
-                      {rec.referenceId}
-                    </span>
-                    <span className="text-[11px] text-[#475569]">
-                      {formatShortDate(rec.timestamp)}
-                    </span>
-                  </div>
-                  <h3 className="mt-0.5 font-display text-base font-bold text-[#192952]">
-                    {rec.fullName}
-                  </h3>
-                  <p className="text-xs text-[#475569]">
-                    {rec.sspTrack} · {rec.collegeOrSchool}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <StatusBadge
-                      label={`Paid: ₹${rec.amountPaid || "0"} (${rec.paymentMode})`}
-                      tone="green"
-                    />
-                    <StatusBadge
-                      label={`Counselor: ${rec.counselorName}`}
-                      tone="blue"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2 border-t border-[#F1F5F9] pt-2.5 text-xs">
-                {rec.photoUrl && rec.photoUrl.startsWith("http") && (
-                  <a
-                    href={rec.photoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5 text-[#3558F7]" />
-                    Photo (Drive)
-                  </a>
-                )}
-                {rec.studentSignatureUrl && (
-                  <a
-                    href={rec.studentSignatureUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
-                  >
-                    <PenTool className="h-3.5 w-3.5 text-[#3558F7]" />
-                    Student Signature
-                  </a>
-                )}
-                {rec.guardianSignatureUrl && (
-                  <a
-                    href={rec.guardianSignatureUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
-                  >
-                    <PenTool className="h-3.5 w-3.5 text-teal-600" />
-                    Guardian Signature
-                  </a>
-                )}
-                {rec.documentUrl && rec.documentUrl.startsWith("http") && (
-                  <a
-                    href={rec.documentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#F2F5FA] px-2.5 py-1 font-semibold text-[#192952]"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5 text-[#3558F7]" />
-                    ID / Resume
-                  </a>
-                )}
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

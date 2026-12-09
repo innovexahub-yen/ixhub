@@ -1,9 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  hashPasscode,
   parseConfiguredTeamUsers,
   signTeamSessionToken,
   verifyEnvCredentials,
+  verifyPasscodeHash,
   verifyTeamSessionToken,
 } from "./teamAuth.ts";
 
@@ -60,6 +62,20 @@ describe("Team Auth & Session Tokens", () => {
       const parts = token.split(".");
       const tampered = `${parts[0]}a.${parts[1]}`;
       assert.equal(verifyTeamSessionToken(tampered), null);
+
+      // Salted SHA-256 member passcode hashing & verification
+      const digest = hashPasscode("member-secret-99");
+      assert.ok(digest.startsWith("sha256$"));
+      assert.ok(!digest.includes("member-secret-99"));
+      assert.equal(verifyPasscodeHash(digest, "member-secret-99"), true);
+      assert.equal(verifyPasscodeHash(digest, "wrong-secret"), false);
+      assert.equal(verifyPasscodeHash("legacy-plain", "legacy-plain"), true);
+
+      // Removing env_user from TEAM_ACCESS_USERS revokes existing token immediately
+      process.env.TEAM_ACCESS_USERS = JSON.stringify([
+        { name: "Priya", role: "Counselor", passcode: "counsel-42" },
+      ]);
+      assert.equal(verifyTeamSessionToken(token), null);
     } finally {
       process.env.TEAM_ACCESS_USERS = prevUsers;
       process.env.TEAM_PASSCODE = prevShared;

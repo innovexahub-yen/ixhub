@@ -377,10 +377,17 @@ function doGet() {
   });
 }
 
-function doPost(e) {
+function withWriteLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
 
+function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse_({ ok: false, error: "Empty request body" });
@@ -396,23 +403,37 @@ function doPost(e) {
 
     var action = String(payload.action || "submitEnquiry").trim();
 
-    if (action === "submitEnquiry") {
-      return handleSubmitEnquiry_(props, payload);
-    }
+    // Read-only actions run without holding the global write lock
     if (action === "teamBootstrap") {
-      return handleTeamBootstrap_();
-    }
-    if (action === "sspOnboard") {
-      return handleSspOnboard_(props, payload);
-    }
-    if (action === "teamUpsert") {
-      return handleTeamUpsert_(payload);
-    }
-    if (action === "teamDelete") {
-      return handleTeamDelete_(payload);
+      return handleTeamBootstrap_(payload);
     }
     if (action === "teamAuthVerify") {
       return handleTeamAuthVerify_(payload);
+    }
+    if (action === "teamGetMedia") {
+      return handleTeamGetMedia_(payload);
+    }
+
+    // Mutating actions acquire the script write lock
+    if (action === "submitEnquiry") {
+      return withWriteLock_(function () {
+        return handleSubmitEnquiry_(props, payload);
+      });
+    }
+    if (action === "sspOnboard") {
+      return withWriteLock_(function () {
+        return handleSspOnboard_(props, payload);
+      });
+    }
+    if (action === "teamUpsert") {
+      return withWriteLock_(function () {
+        return handleTeamUpsert_(payload);
+      });
+    }
+    if (action === "teamDelete") {
+      return withWriteLock_(function () {
+        return handleTeamDelete_(payload);
+      });
     }
 
     return jsonResponse_({ ok: false, error: "Unsupported action: " + action });
@@ -421,8 +442,6 @@ function doPost(e) {
       ok: false,
       error: err && err.message ? err.message : "Apps Script error",
     });
-  } finally {
-    lock.releaseLock();
   }
 }
 
@@ -455,14 +474,30 @@ function handleSubmitEnquiry_(props, payload) {
   });
 }
 
-function readSheetRows_(ss, tabName, headers) {
+function readSheetRows_(ss, tabName, headers, maxRows) {
   var sheet = ss.getSheetByName(tabName);
   if (!sheet) return [];
   var lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
 
   var numCols = Math.max(headers.length, sheet.getLastColumn());
-  var values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+  var headerRow = sheet
+    .getRange(1, 1, 1, numCols)
+    .getValues()[0]
+    .map(function (h, idx) {
+      var trimmed = String(h || "").trim();
+      return trimmed || headers[idx] || "";
+    });
+
+  var totalDataRows = lastRow - 1;
+  var startRow = 2;
+  var rowsToRead = totalDataRows;
+  if (maxRows && maxRows > 0 && totalDataRows > maxRows) {
+    startRow = lastRow - maxRows + 1;
+    rowsToRead = maxRows;
+  }
+
+  var values = sheet.getRange(startRow, 1, rowsToRead, numCols).getValues();
   var records = [];
 
   for (var r = 0; r < values.length; r++) {
@@ -473,12 +508,14 @@ function readSheetRows_(ss, tabName, headers) {
     if (isBlank) continue;
 
     var item = {};
-    for (var c = 0; c < headers.length; c++) {
+    for (var c = 0; c < headerRow.length; c++) {
+      var colName = headerRow[c];
+      if (!colName) continue;
       var val = row[c];
       if (val instanceof Date) {
-        item[headers[c]] = val.toISOString();
+        item[colName] = val.toISOString();
       } else {
-        item[headers[c]] = val !== undefined && val !== null ? String(val) : "";
+        item[colName] = val !== undefined && val !== null ? String(val) : "";
       }
     }
     records.push(item);
@@ -486,15 +523,17 @@ function readSheetRows_(ss, tabName, headers) {
   return records;
 }
 
-function handleTeamBootstrap_() {
+function handleTeamBootstrap_(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var rowLimit =
+    payload && Number(payload.limit) > 0 ? Math.min(Number(payload.limit), 2000) : 500;
 
   var enquiries = [];
   var publicKeys = Object.keys(TABLE_SCHEMAS);
   for (var i = 0; i < publicKeys.length; i++) {
     var typeKey = publicKeys[i];
     var schema = TABLE_SCHEMAS[typeKey];
-    var rows = readSheetRows_(ss, schema.tabName, schema.headers);
+    var rows = readSheetRows_(ss, schema.tabName, schema.headers, rowLimit);
     for (var j = 0; j < rows.length; j++) {
       rows[j]._enquiryKey = typeKey;
       enquiries.push(rows[j]);
@@ -507,37 +546,44 @@ function handleTeamBootstrap_() {
     crmFollowups: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.crm.tabName,
-      TEAM_TABLE_SCHEMAS.crm.headers
+      TEAM_TABLE_SCHEMAS.crm.headers,
+      rowLimit
     ),
     sspRecords: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.ssp.tabName,
-      TEAM_TABLE_SCHEMAS.ssp.headers
+      TEAM_TABLE_SCHEMAS.ssp.headers,
+      rowLimit
     ),
     tasks: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.tasks.tabName,
-      TEAM_TABLE_SCHEMAS.tasks.headers
+      TEAM_TABLE_SCHEMAS.tasks.headers,
+      rowLimit
     ),
     standups: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.standups.tabName,
-      TEAM_TABLE_SCHEMAS.standups.headers
+      TEAM_TABLE_SCHEMAS.standups.headers,
+      rowLimit
     ),
     partnerships: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.partnerships.tabName,
-      TEAM_TABLE_SCHEMAS.partnerships.headers
+      TEAM_TABLE_SCHEMAS.partnerships.headers,
+      rowLimit
     ),
     placements: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.placements.tabName,
-      TEAM_TABLE_SCHEMAS.placements.headers
+      TEAM_TABLE_SCHEMAS.placements.headers,
+      rowLimit
     ),
     members: readSheetRows_(
       ss,
       TEAM_TABLE_SCHEMAS.members.tabName,
-      TEAM_TABLE_SCHEMAS.members.headers
+      TEAM_TABLE_SCHEMAS.members.headers,
+      0
     ).map(function (m) {
       return {
         "Member ID": m["Member ID"],
@@ -591,8 +637,44 @@ function saveDataUrlToDrive_(folder, dataUrl, baseFileName) {
   var bytes = Utilities.base64Decode(base64Data);
   var blob = Utilities.newBlob(bytes, mimeType, baseFileName + "." + ext);
   var file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
   return file.getUrl();
+}
+
+function extractDriveFileId_(input) {
+  var s = String(input || "").trim();
+  if (!s) return "";
+  var dMatch = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (dMatch) return dMatch[1];
+  var idMatch = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idMatch) return idMatch[1];
+  if (/^[a-zA-Z0-9_-]{15,80}$/.test(s)) return s;
+  return "";
+}
+
+function handleTeamGetMedia_(payload) {
+  var fileId = extractDriveFileId_(payload && (payload.fileId || payload.url));
+  if (!fileId) {
+    return jsonResponse_({ ok: false, error: "Invalid Drive file identifier." });
+  }
+
+  try {
+    var file = DriveApp.getFileById(fileId);
+    var blob = file.getBlob();
+    var bytes = blob.getBytes();
+    if (bytes.length > 8 * 1024 * 1024) {
+      return jsonResponse_({ ok: false, error: "File exceeds proxy size limit." });
+    }
+    return jsonResponse_({
+      ok: true,
+      fileId: fileId,
+      fileName: file.getName(),
+      mimeType: blob.getContentType() || "application/octet-stream",
+      base64: Utilities.base64Encode(bytes),
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: "Unable to access Drive media." });
+  }
 }
 
 function handleSspOnboard_(props, payload) {
@@ -603,6 +685,32 @@ function handleSspOnboard_(props, payload) {
   var referenceId = String(payload.referenceId || "").trim();
   if (!referenceId) {
     return jsonResponse_({ ok: false, error: "Missing SSP referenceId" });
+  }
+
+  // Idempotency guard: prevent duplicate Drive uploads & duplicate rows on retry
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    var existingIds = sheet.getRange(2, schema.idColumn, lastRow - 1, 1).getValues();
+    for (var idx = 0; idx < existingIds.length; idx++) {
+      if (String(existingIds[idx][0]).trim() === referenceId) {
+        var existingRow = sheet
+          .getRange(idx + 2, 1, 1, schema.headers.length)
+          .getValues()[0];
+        return jsonResponse_({
+          ok: true,
+          stored: true,
+          deduplicated: true,
+          referenceId: referenceId,
+          tabName: schema.tabName,
+          mediaUrls: {
+            photoUrl: String(existingRow[31] || ""),
+            studentSignatureUrl: String(existingRow[32] || ""),
+            guardianSignatureUrl: String(existingRow[33] || ""),
+            documentUrl: String(existingRow[34] || ""),
+          },
+        });
+      }
+    }
   }
 
   var record = payload.record || {};
@@ -694,18 +802,46 @@ function handleTeamUpsert_(payload) {
     return jsonResponse_({ ok: false, error: "Unsupported teamUpsert module" });
   }
 
-  var row = Array.isArray(payload.row) ? payload.row : [];
-  if (row.length !== schema.headers.length) {
-    return jsonResponse_({
-      ok: false,
-      error: "Row column count mismatch for " + schema.tabName,
-    });
-  }
-
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ensureFormattedSheet_(ss, schema.tabName, schema.headers);
-  var idCol = schema.idColumn;
-  var recordId = String(row[idCol - 1] || "").trim();
+
+  var totalCols = Math.max(schema.headers.length, sheet.getLastColumn());
+  var liveHeaders = sheet
+    .getRange(1, 1, 1, totalCols)
+    .getValues()[0]
+    .map(function (h, idx) {
+      var trimmed = String(h || "").trim();
+      return trimmed || schema.headers[idx] || "";
+    });
+
+  var idHeader = schema.headers[schema.idColumn - 1];
+  var liveIdColIdx = liveHeaders.indexOf(idHeader);
+  var idCol = liveIdColIdx >= 0 ? liveIdColIdx + 1 : schema.idColumn;
+
+  // Prefer header-keyed `payload.fields` (resilient to sheet column additions/reordering)
+  var fields =
+    payload && payload.fields && typeof payload.fields === "object"
+      ? payload.fields
+      : null;
+
+  var recordId = "";
+  if (fields) {
+    recordId = String(fields[idHeader] || "").trim();
+  } else {
+    var legacyRow = Array.isArray(payload.row) ? payload.row : [];
+    if (legacyRow.length !== schema.headers.length) {
+      return jsonResponse_({
+        ok: false,
+        error: "Row column count mismatch for " + schema.tabName,
+      });
+    }
+    fields = {};
+    for (var k = 0; k < schema.headers.length; k++) {
+      fields[schema.headers[k]] = legacyRow[k];
+    }
+    recordId = String(fields[idHeader] || "").trim();
+  }
+
   if (!recordId) {
     return jsonResponse_({ ok: false, error: "Missing record ID" });
   }
@@ -716,7 +852,14 @@ function handleTeamUpsert_(payload) {
     var idValues = sheet.getRange(2, idCol, lastRow - 1, 1).getValues();
     for (var i = 0; i < idValues.length; i++) {
       if (String(idValues[i][0]).trim() === recordId) {
-        sheet.getRange(i + 2, 1, 1, row.length).setValues([row]);
+        var existingRow = sheet.getRange(i + 2, 1, 1, totalCols).getValues()[0];
+        for (var col = 0; col < liveHeaders.length; col++) {
+          var headerName = liveHeaders[col];
+          if (headerName && Object.prototype.hasOwnProperty.call(fields, headerName)) {
+            existingRow[col] = fields[headerName];
+          }
+        }
+        sheet.getRange(i + 2, 1, 1, totalCols).setValues([existingRow]);
         updated = true;
         break;
       }
@@ -724,7 +867,16 @@ function handleTeamUpsert_(payload) {
   }
 
   if (!updated) {
-    sheet.appendRow(row);
+    var newRow = [];
+    for (var c = 0; c < liveHeaders.length; c++) {
+      var hName = liveHeaders[c];
+      newRow.push(
+        hName && Object.prototype.hasOwnProperty.call(fields, hName)
+          ? fields[hName]
+          : ""
+      );
+    }
+    sheet.appendRow(newRow);
   }
 
   return jsonResponse_({
@@ -771,6 +923,47 @@ function handleTeamDelete_(payload) {
   return jsonResponse_({ ok: true, deleted: false });
 }
 
+function sha256Hex_(text) {
+  var raw = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    text,
+    Utilities.Charset.UTF_8
+  );
+  return raw
+    .map(function (b) {
+      var v = (b < 0 ? b + 256 : b).toString(16);
+      return v.length === 1 ? "0" + v : v;
+    })
+    .join("");
+}
+
+function timingSafeHexEqual_(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function verifyPasscodeDigest_(stored, input) {
+  var saved = String(stored || "").trim();
+  var candidate = String(input || "").trim();
+  if (!saved || !candidate) return false;
+
+  if (saved.indexOf("sha256$") === 0) {
+    var parts = saved.split("$");
+    if (parts.length !== 3) return false;
+    var salt = parts[1];
+    var expectedHex = parts[2];
+    var actualHex = sha256Hex_(salt + ":" + candidate);
+    return timingSafeHexEqual_(actualHex, expectedHex);
+  }
+
+  // Backwards-compatible comparison for legacy unhashed rows
+  return timingSafeHexEqual_(saved, candidate);
+}
+
 function handleTeamAuthVerify_(payload) {
   var nameInput = String(payload.name || "")
     .trim()
@@ -784,7 +977,8 @@ function handleTeamAuthVerify_(payload) {
   var rows = readSheetRows_(
     ss,
     TEAM_TABLE_SCHEMAS.members.tabName,
-    TEAM_TABLE_SCHEMAS.members.headers
+    TEAM_TABLE_SCHEMAS.members.headers,
+    0
   );
 
   for (var i = 0; i < rows.length; i++) {
@@ -799,7 +993,7 @@ function handleTeamAuthVerify_(payload) {
     if (!sheetPass) continue;
 
     var nameMatches = !nameInput || sheetName === nameInput;
-    if (nameMatches && sheetPass === passcodeInput) {
+    if (nameMatches && verifyPasscodeDigest_(sheetPass, passcodeInput)) {
       return jsonResponse_({
         ok: true,
         matched: true,

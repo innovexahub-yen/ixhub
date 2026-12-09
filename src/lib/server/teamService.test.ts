@@ -129,12 +129,23 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
       );
       assert.equal(updatedTask.status, "Done");
 
-      // 4. Standup Add
-      await upsertDailyStandup(
+      // 4. Standup Add & Edit (idempotent update by standupId)
+      const createdStandup = await upsertDailyStandup(
         {
           standupId: "",
           date: "2026-12-08",
           yesterday: "Onboarded 2 students",
+          today: "Follow up employer drives",
+          blockers: "None",
+        },
+        "jaiakash@ixhub.in",
+        "Admin"
+      );
+      await upsertDailyStandup(
+        {
+          standupId: createdStandup.standupId,
+          date: "2026-12-08",
+          yesterday: "Onboarded 3 students",
           today: "Follow up employer drives",
           blockers: "None",
         },
