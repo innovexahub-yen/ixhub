@@ -380,16 +380,91 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 7: CAREER GUIDANCE AND MENTORSHIP (Editorial Hairline Grid) */}
+      {/* SECTION 7: CAREER GUIDANCE, PROOF OF WORK & COMPARISON */}
       <section className="bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
-              eyebrow="Career Guidance & Mentorship"
-              title="Personalised Readiness From Portfolio to Interview Room"
-              description="Technical skill is only half the journey. Our mentoring layer helps learners package, present, and defend their work with clarity."
+              eyebrow="Why SSP Works"
+              title="Traditional Passive Courses vs. The IXHUB SSP Ecosystem"
+              description="Technical skill is only half the journey. Our mentoring and proof-of-work layers help learners build, package, and defend real engineering work."
             />
           </Reveal>
+
+          {/* Visual Comparison Matrix */}
+          <Reveal className="mt-10 overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
+            <div className="grid grid-cols-1 divide-y divide-[#E2E8F0] md:grid-cols-12 md:divide-x md:divide-y-0">
+              <div className="bg-[#F7F9FC] p-6 md:col-span-4">
+                <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#475569]">
+                  What Changes
+                </div>
+                <div className="font-display mt-1.5 text-lg font-bold text-[#192952]">
+                  From Passive Theory to Employer-Ready Proof
+                </div>
+              </div>
+              <div className="p-6 md:col-span-4">
+                <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#475569]">
+                  Typical Standalone Course
+                </div>
+                <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#475569]">
+                  <li>• Video lectures with generic toy quizzes</li>
+                  <li>• One-size-fits-all template resume</li>
+                  <li>• No sprint reviews or code feedback</li>
+                  <li>• Certificate without explainable work</li>
+                </ul>
+              </div>
+              <div className="bg-[#EEF3FF]/60 p-6 md:col-span-4">
+                <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#3558F7]">
+                  Innovexa Hub SSP Ecosystem
+                </div>
+                <ul className="mt-3 space-y-2 text-xs font-medium leading-relaxed text-[#192952]">
+                  <li>• Mentor-reviewed builds &amp; clean GitHub repos</li>
+                  <li>• Real partner or structured simulated internships</li>
+                  <li>• 1-to-1 career roadmap, LinkedIn &amp; mock interviews</li>
+                  <li>• Readiness signals shared with hiring partners</li>
+                </ul>
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Sample Proof-of-Work Artifacts */}
+          <div className="mt-10 grid gap-5 sm:grid-cols-3">
+            {[
+              {
+                tag: "GitHub Repository",
+                title: "Documented Capstone & Clean Commits",
+                detail:
+                  "Structured READMEs, architecture notes, and live deployments you can walk an interviewer through.",
+              },
+              {
+                tag: "Mentor Evaluation",
+                title: "Sprint Code & Analytical Reviews",
+                detail:
+                  "Direct rubric-based feedback on problem framing, edge cases, and technical communication.",
+              },
+              {
+                tag: "Interview Readiness",
+                title: "Mock Defence & ATS Profile",
+                detail:
+                  "Targeted resume positioning and practice rounds tailored to entry-level engineering and data roles.",
+              },
+            ].map((card) => (
+              <div
+                key={card.title}
+                className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6"
+              >
+                <span className="inline-block rounded bg-white px-2.5 py-1 text-[11px] font-bold text-[#3558F7] shadow-2xs">
+                  {card.tag}
+                </span>
+                <h3 className="font-display mt-3 text-base font-bold text-[#192952]">
+                  {card.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                  {card.detail}
+                </p>
+              </div>
+            ))}
+          </div>
 
           <StaggerGrid className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {mentorshipPillars.map((pillar, idx) => (

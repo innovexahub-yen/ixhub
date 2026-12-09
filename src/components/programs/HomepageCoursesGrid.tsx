@@ -2,32 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { programsData } from "@/data/programs";
 import { trackEvent } from "@/components/analytics/AnalyticsTracker";
-
-const imageById: Record<string, string> = {
-  "ai-ml": "/images/course-ai-data.jpg",
-  "data-science": "/images/course-ai-data.jpg",
-  "data-analytics": "/images/course-ai-data.jpg",
-  "full-stack": "/images/course-software.jpg",
-  python: "/images/course-software.jpg",
-  "cloud-computing": "/images/hero-workspace.jpg",
-  cybersecurity: "/images/course-software.jpg",
-};
+import { CourseArtwork } from "@/components/programs/CourseArtwork";
 
 /**
  * Scaler-inspired 2-column Track Browser:
- * Left rail selects among the 7 career tracks; right spotlight shows real photography,
+ * Left rail selects among the 7 career tracks; right spotlight shows unique domain visuals,
  * curriculum emphasis, practical deliverables, and direct enquiry action.
  */
 export function HomepageCoursesGrid() {
   const prefersReduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const selected = programsData[activeIndex];
-  const imgSrc = imageById[selected.id] || "/images/course-software.jpg";
 
   return (
     <div className="mt-10 grid gap-6 lg:grid-cols-12">
@@ -81,16 +70,11 @@ export function HomepageCoursesGrid() {
       >
         <div className="grid h-full lg:grid-cols-12">
           <div className="relative aspect-[16/10] lg:col-span-5 lg:aspect-auto">
-            <Image
-              src={imgSrc}
-              alt={selected.title}
-              fill
-              sizes="(max-width: 1024px) 100vw, 40vw"
-              className="object-cover"
-            />
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#192952]/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#192952]/40"
-              aria-hidden="true"
+            <CourseArtwork
+              programId={selected.id}
+              category={selected.category}
+              fillHeight
+              hideBadge
             />
           </div>
 

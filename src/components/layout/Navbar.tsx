@@ -40,39 +40,20 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white">
-      {/* Slim Corporate Audience Strip */}
+      {/* Slim Corporate SSP Announcement Strip */}
       <div className="hidden border-b border-white/10 bg-[#192952] text-white lg:block">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#93C5FD]" />
+            <span className="font-semibold text-slate-200">
+              Student Pathway Program (SSP) · Cohort Enquiries Open (Online &amp; Hosur Hybrid)
+            </span>
             <Link
-              href="/for-students"
-              className={`border-b-2 py-2 font-semibold transition-colors ${
-                pathname === "/for-students"
-                  ? "border-[#93C5FD] text-white"
-                  : "border-transparent text-slate-300 hover:text-white"
-              }`}
+              href="/ssp"
+              className="inline-flex items-center gap-1 font-bold text-[#93C5FD] transition-colors hover:text-white"
             >
-              For Students
-            </Link>
-            <Link
-              href="/for-colleges"
-              className={`border-b-2 py-2 font-semibold transition-colors ${
-                pathname === "/for-colleges"
-                  ? "border-[#93C5FD] text-white"
-                  : "border-transparent text-slate-300 hover:text-white"
-              }`}
-            >
-              For Colleges
-            </Link>
-            <Link
-              href="/for-employers"
-              className={`border-b-2 py-2 font-semibold transition-colors ${
-                pathname === "/for-employers"
-                  ? "border-[#93C5FD] text-white"
-                  : "border-transparent text-slate-300 hover:text-white"
-              }`}
-            >
-              For Employers
+              <span>Explore SSP</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           </div>
           <div className="text-[11px] font-medium text-slate-300">
@@ -215,7 +196,7 @@ export function Navbar() {
         {mobileOpen && (
           <div
             id="mobile-navigation"
-            className="border-t border-[#E2E8F0] bg-white px-4 pb-6 pt-4 shadow-xl lg:hidden"
+            className="max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-[#E2E8F0] bg-white px-4 pb-6 pt-4 shadow-xl lg:hidden"
           >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
               {siteConfig.navItems.map((item) => (

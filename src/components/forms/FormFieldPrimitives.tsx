@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle, Upload } from "lucide-react";
 
@@ -96,9 +96,21 @@ export function FormSubmissionBanner({
   referenceId?: string;
   errorMessage?: string;
 }) {
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (status === "success" || (status === "error" && errorMessage)) {
+      bannerRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [status, errorMessage]);
+
   if (status === "success") {
     return (
       <div
+        ref={bannerRef}
         role="status"
         className="rounded-lg border border-[#3558F7]/30 bg-[#EEF3FF] p-5 text-[#192952]"
       >
@@ -132,6 +144,7 @@ export function FormSubmissionBanner({
   if (status === "error" && errorMessage) {
     return (
       <div
+        ref={bannerRef}
         role="alert"
         className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"
       >

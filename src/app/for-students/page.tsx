@@ -10,8 +10,7 @@ import {
 } from "@/data/ecosystem";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
-import { StudentEnquiryForm } from "@/components/forms/StudentEnquiryForm";
-import { InternshipApplicationForm } from "@/components/forms/InternshipApplicationForm";
+import { StudentEnquiriesTabs } from "@/components/forms/StudentEnquiriesTabs";
 import { HeroEntrance } from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
@@ -195,41 +194,24 @@ export default async function ForStudentsPage({
         </div>
       </section>
 
-      <section id="student-enquiry" className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Student Registration & Enquiry"
-            title="Start Your Career Journey"
-            description="Share your background and interest area. Our team will connect with you regarding suitable programmes, skill readiness, and guidance."
-          />
-
-          <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
-            <StudentEnquiryForm
-              initialProgram={initialProgram}
-              sourcePage="/for-students"
-            />
-          </div>
-        </div>
-      </section>
-
       <section
-        id="internship-application"
-        className="bg-[#F7F9FC] py-16 sm:py-20"
+        id="student-enquiry"
+        className="scroll-mt-24 bg-white py-16 sm:py-20"
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Internship Pathway"
-            title="Apply for Internship Opportunities"
-            description="Indicate whether you are interested in external partner-company internships, structured simulated internships, or both pathways."
+            eyebrow="Student Application & Enquiry"
+            title="Start Your Career Journey"
+            description="Choose between a Programme / SSP enquiry or an Internship pathway application."
           />
 
-          <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
-            <InternshipApplicationForm sourcePage="/for-students#internship-application" />
+          <div className="mt-8">
+            <StudentEnquiriesTabs initialProgram={initialProgram} />
           </div>
         </div>
       </section>
 
-      <section className="bg-white py-16 sm:py-20">
+      <section className="bg-[#F7F9FC] py-16 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             align="center"
