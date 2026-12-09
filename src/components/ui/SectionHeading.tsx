@@ -24,11 +24,11 @@ export function SectionHeading({
     <div
       className={`flex flex-col gap-5 ${
         centered
-          ? "mx-auto max-w-3xl items-center text-center"
+          ? "mx-auto max-w-4xl items-center text-center"
           : "md:flex-row md:items-end md:justify-between"
       }`}
     >
-      <div className={centered ? "" : "max-w-3xl"}>
+      <div className={centered ? "" : "max-w-4xl"}>
         {eyebrow && (
           <div
             className={`mb-3 inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase ${

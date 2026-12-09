@@ -12,21 +12,24 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <div className="py-16 sm:py-20">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
-          <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
-          <span>Data Protection &amp; Privacy</span>
-        </div>
+      <div className="ix-container">
+        <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+          <div className="lg:sticky lg:top-28 lg:col-span-4">
+            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+              <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
+              <span>Data Protection &amp; Privacy</span>
+            </div>
 
-        <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[#192952] sm:text-4xl">
-          Privacy Policy
-        </h1>
-        <p className="mt-2 text-sm text-[#475569]">
-          Applies to {siteConfig.brandName} ({siteConfig.domain}) ·{" "}
-          {siteConfig.legalEntity.headquarters}
-        </p>
+            <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[#192952] sm:text-4xl">
+              Privacy Policy
+            </h1>
+            <p className="mt-2 text-sm text-[#475569]">
+              Applies to {siteConfig.brandName} ({siteConfig.domain}) ·{" "}
+              {siteConfig.legalEntity.headquarters}
+            </p>
+          </div>
 
-        <div className="mt-8 space-y-8 text-sm leading-relaxed text-[#475569] sm:text-base">
+          <div className="space-y-8 rounded-lg border border-[#E2E8F0] bg-white p-6 text-sm leading-relaxed text-[#475569] sm:p-8 sm:text-base lg:col-span-8">
           <section>
             <h2 className="font-display text-xl font-bold text-[#192952]">
               1. Information We Collect
@@ -113,6 +116,7 @@ export default function PrivacyPolicyPage() {
               parameters.
             </p>
           </section>
+          </div>
         </div>
       </div>
     </div>

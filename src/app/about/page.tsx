@@ -30,26 +30,58 @@ export default function AboutPage() {
   return (
     <div>
       <section className="border-b border-[#E2E8F0] bg-[#F7F9FC] py-14 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <HeroEntrance className="max-w-3xl">
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
-              <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
-              <span>About Innovexa Hub</span>
-            </div>
-            <h1 className="font-display text-hero-display mt-4 font-bold text-[#192952]">
-              Connecting Practical Learning, Experience, and Employment.
-            </h1>
-            <p className="mt-5 text-lg leading-relaxed text-[#475569]">
-              {siteConfig.tagline} Innovexa Hub is the public-facing brand
-              associated with {siteConfig.legalEntity.name} (
-              {siteConfig.legalEntity.registrationStatus}).
-            </p>
-          </HeroEntrance>
+        <div className="ix-container">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <HeroEntrance className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+                <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
+                <span>About Innovexa Hub</span>
+              </div>
+              <h1 className="font-display text-hero-display mt-4 font-bold text-[#192952]">
+                Connecting Practical Learning, Experience, and Employment.
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#475569]">
+                {siteConfig.tagline} Innovexa Hub is the public-facing brand
+                associated with {siteConfig.legalEntity.name} (
+                {siteConfig.legalEntity.registrationStatus}).
+              </p>
+            </HeroEntrance>
+
+            <HeroEntrance delay={0.1} className="lg:col-span-5">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-7">
+                <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+                  Organization Snapshot
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <div className="text-xs font-semibold text-[#475569]">
+                      Headquarters
+                    </div>
+                    <div className="font-display mt-1 text-base font-bold text-[#192952]">
+                      {siteConfig.legalEntity.headquarters}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-[#475569]">
+                      Ecosystem Model
+                    </div>
+                    <div className="font-display mt-1 text-base font-bold text-[#192952]">
+                      B2B2C Career Hub
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2 border-t border-[#E2E8F0] pt-3 text-xs leading-relaxed text-[#475569]">
+                    Serving learners, educational institutions, and employers across
+                    Tamil Nadu, Karnataka &amp; Pan-India.
+                  </div>
+                </div>
+              </div>
+            </HeroEntrance>
+          </div>
         </div>
       </section>
 
       <section className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">
               <SectionHeading
@@ -111,7 +143,7 @@ export default function AboutPage() {
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             align="center"
             eyebrow="Ecosystem Model"
@@ -175,7 +207,7 @@ export default function AboutPage() {
       </section>
 
       <section className="border-t border-[#E2E8F0] bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             eyebrow="Leadership"
             title="Founding & Operations Team"

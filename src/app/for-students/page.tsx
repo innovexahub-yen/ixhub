@@ -37,39 +37,61 @@ export default async function ForStudentsPage({
   return (
     <div>
       <section className="bg-[#192952] py-16 text-white sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <HeroEntrance className="max-w-3xl">
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
-              <span className="h-[2px] w-5 bg-[#93C5FD]" aria-hidden="true" />
-              <span>{studentAudienceData.badge}</span>
-            </div>
-            <h1 className="font-display text-hero-display mt-5 font-bold">
-              {studentAudienceData.headline}
-            </h1>
-            <p className="mt-5 text-lg leading-relaxed text-slate-200">
-              {studentAudienceData.subheadline}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3.5">
-              <a
-                href="#student-enquiry"
-                className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#2445DF]"
-              >
-                <span>Start Your Career Journey</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="#internship-application"
-                className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/15"
-              >
-                <span>Apply for Internships</span>
-              </a>
-            </div>
-          </HeroEntrance>
+        <div className="ix-container">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <HeroEntrance className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
+                <span className="h-[2px] w-5 bg-[#93C5FD]" aria-hidden="true" />
+                <span>{studentAudienceData.badge}</span>
+              </div>
+              <h1 className="font-display text-hero-display mt-5 font-bold">
+                {studentAudienceData.headline}
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-200">
+                {studentAudienceData.subheadline}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3.5">
+                <a
+                  href="#student-enquiry"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#2445DF]"
+                >
+                  <span>Start Your Career Journey</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="#internship-application"
+                  className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/15"
+                >
+                  <span>Apply for Internships</span>
+                </a>
+              </div>
+            </HeroEntrance>
+
+            <HeroEntrance delay={0.1} className="lg:col-span-5">
+              <div className="rounded-xl border border-white/15 bg-[#111D3B] p-6 sm:p-7">
+                <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
+                  Student Pathway Highlights
+                </div>
+                <div className="mt-4 divide-y divide-white/10">
+                  {ecosystemStages.map((stage) => (
+                    <div key={stage.key} className="py-3.5 first:pt-0 last:pb-0">
+                      <div className="text-xs font-bold tracking-wider uppercase text-[#93C5FD]">
+                        Stage {stage.step} · {stage.label}
+                      </div>
+                      <div className="font-display mt-1 text-base font-bold text-white">
+                        {stage.headline}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </HeroEntrance>
+          </div>
         </div>
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-8 lg:grid-cols-2">
             <Reveal className="rounded-lg border border-[#E2E8F0] bg-white p-8">
               <h2 className="font-display text-2xl font-bold text-[#192952]">
@@ -106,7 +128,7 @@ export default async function ForStudentsPage({
       </section>
 
       <section className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             eyebrow="Your Journey"
             title="LEARN → INTERN → GET PLACED"
@@ -172,7 +194,7 @@ export default async function ForStudentsPage({
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             eyebrow="Internships & Readiness"
             title="Clear Pathways Without Misleading Claims"
@@ -210,28 +232,44 @@ export default async function ForStudentsPage({
         id="student-enquiry"
         className="scroll-mt-24 bg-white py-16 sm:py-20"
       >
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Student Application & Enquiry"
-            title="Start Your Career Journey"
-            description="Choose between a Programme / SSP enquiry or an Internship pathway application."
-          />
+        <div className="ix-container">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="lg:sticky lg:top-28 lg:col-span-4">
+              <SectionHeading
+                eyebrow="Student Application & Enquiry"
+                title="Start Your Career Journey"
+                description="Choose between a Programme / SSP enquiry or an Internship pathway application."
+              />
+              <div className="mt-6 space-y-3 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-5 text-xs leading-relaxed text-[#475569]">
+                <div className="font-bold uppercase tracking-wider text-[#192952]">
+                  What Happens Next
+                </div>
+                <p>1. Submit your programme track or internship preference.</p>
+                <p>2. Receive confirmed online or Hosur hybrid cohort options.</p>
+                <p>3. Connect 1-to-1 with an IXHUB coordinator on readiness steps.</p>
+              </div>
+            </div>
 
-          <div className="mt-8">
-            <StudentEnquiriesTabs initialProgram={initialProgram} />
+            <div className="lg:col-span-8">
+              <StudentEnquiriesTabs initialProgram={initialProgram} />
+            </div>
           </div>
         </div>
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            align="center"
-            eyebrow="Student FAQ"
-            title="Questions From Learners"
-          />
-          <div className="mt-10">
-            <FaqAccordion items={studentAudienceData.faqs} />
+        <div className="ix-container">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <div className="lg:sticky lg:top-28 lg:col-span-4">
+              <SectionHeading
+                eyebrow="Student FAQ"
+                title="Questions From Learners"
+                description="Everything students ask about projects, internships, delivery format, and career readiness."
+              />
+            </div>
+            <div className="lg:col-span-8">
+              <FaqAccordion items={studentAudienceData.faqs} />
+            </div>
           </div>
         </div>
       </section>

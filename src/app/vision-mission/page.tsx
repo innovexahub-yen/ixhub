@@ -23,21 +23,23 @@ export default function VisionMissionPage() {
   return (
     <div>
       <section className="bg-[#192952] py-16 text-white sm:py-24">
-        <HeroEntrance className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-          <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
-            Vision &amp; Mission
-          </span>
-          <h1 className="font-display text-hero-display mt-5 font-bold">
-            Eliminating the Gap Between Academic Degrees and Industry Readiness.
-          </h1>
-          <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-slate-200">
-            {aboutPageData.vision}
-          </p>
+        <HeroEntrance className="ix-container">
+          <div className="max-w-5xl">
+            <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
+              Vision &amp; Mission
+            </span>
+            <h1 className="font-display text-hero-display mt-5 font-bold">
+              Eliminating the Gap Between Academic Degrees and Industry Readiness.
+            </h1>
+            <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-200">
+              {aboutPageData.vision}
+            </p>
+          </div>
         </HeroEntrance>
       </section>
 
       <section className="bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-8 lg:grid-cols-2">
             <Reveal className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-8 sm:p-10">
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#3558F7] text-white">
@@ -83,7 +85,7 @@ export default function VisionMissionPage() {
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             eyebrow="Long-Term Direction"
             title="Building the Future of Career Infrastructure."

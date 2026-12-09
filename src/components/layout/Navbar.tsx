@@ -44,7 +44,7 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full bg-white">
       {/* Slim Corporate SSP Announcement Strip */}
       <div className="hidden border-b border-white/10 bg-[#192952] text-white lg:block">
-        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
+        <div className="ix-container flex h-9 items-center justify-between text-xs">
           <div className="flex items-center gap-2.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#93C5FD]" />
             <span className="font-semibold text-slate-200">
@@ -70,7 +70,7 @@ export function Navbar() {
           scrolled ? "shadow-[0_6px_20px_-8px_rgba(25,41,82,0.12)]" : ""
         }`}
       >
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="ix-container flex h-[68px] items-center justify-between">
           <BrandLogo variant="dark" />
 
           {/* Desktop Navigation */}

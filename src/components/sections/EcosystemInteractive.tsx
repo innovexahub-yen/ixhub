@@ -93,7 +93,7 @@ export function EcosystemInteractive() {
           <h3 className="font-display mt-4 text-2xl font-bold text-white sm:text-3xl">
             {current.headline}
           </h3>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-200">
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-200">
             {current.description}
           </p>
 
@@ -101,7 +101,7 @@ export function EcosystemInteractive() {
             <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#93C5FD]">
               Key Outcomes &amp; Deliverables
             </div>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-1">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {current.highlights.map((item) => (
                 <li
                   key={item}

@@ -19,12 +19,12 @@ export function Footer() {
 
   return (
     <footer className="border-t border-[#E2E8F0] bg-[#F2F5FA] text-[#475569]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <div className="ix-container py-16">
         <div className="grid gap-12 lg:grid-cols-12">
           {/* Brand Summary */}
           <div className="lg:col-span-4">
             <BrandLogo variant="dark" />
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#475569]">
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-[#475569]">
               {siteConfig.tagline} An integrated career education and talent
               development ecosystem connecting students, educational
               institutions, and hiring employers.

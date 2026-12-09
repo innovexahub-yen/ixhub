@@ -33,26 +33,43 @@ export default function ContactPage() {
   return (
     <div>
       <section className="border-b border-[#E2E8F0] bg-[#F7F9FC] py-14 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <HeroEntrance className="max-w-3xl">
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
-              <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
-              <span>Contact Innovexa Hub</span>
-            </div>
-            <h1 className="font-display text-hero-display mt-4 font-bold text-[#192952]">
-              Connect With Our Team.
-            </h1>
-            <p className="mt-4 text-lg leading-relaxed text-[#475569]">
-              Whether you are a student exploring career programmes, a college
-              building campus employability, or an employer looking for
-              job-ready talent — we are ready to collaborate.
-            </p>
-          </HeroEntrance>
+        <div className="ix-container">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <HeroEntrance className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+                <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
+                <span>Contact Innovexa Hub</span>
+              </div>
+              <h1 className="font-display text-hero-display mt-4 font-bold text-[#192952]">
+                Connect With Our Team.
+              </h1>
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#475569]">
+                Whether you are a student exploring career programmes, a college
+                building campus employability, or an employer looking for
+                job-ready talent — we are ready to collaborate.
+              </p>
+            </HeroEntrance>
+
+            <HeroEntrance delay={0.08} className="lg:col-span-5">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+                <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+                  Headquarters &amp; Coverage
+                </div>
+                <div className="font-display mt-2 text-lg font-bold text-[#192952]">
+                  {siteConfig.legalEntity.headquarters}
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+                  Serving Tamil Nadu, Karnataka &amp; Pan-India online and hybrid
+                  cohorts.
+                </p>
+              </div>
+            </HeroEntrance>
+          </div>
         </div>
       </section>
 
       <section className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
               <div className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-7">

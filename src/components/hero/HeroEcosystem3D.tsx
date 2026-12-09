@@ -66,7 +66,7 @@ export function HeroEcosystem3D() {
 
   return (
     <div
-      className="relative mx-auto w-full max-w-2xl"
+      className="relative w-full"
       style={{ perspective: 1100 }}
       onPointerEnter={() => setHovered(true)}
       onPointerMove={handlePointerMove}
@@ -123,9 +123,8 @@ export function HeroEcosystem3D() {
                 href="#our-ecosystem"
                 onMouseEnter={() => setActiveStep(idx)}
                 onFocus={() => setActiveStep(idx)}
-                className={`group relative p-4 transition-colors ${
-                  isActive ? "bg-[#F7F9FC]" : "bg-white hover:bg-[#F7F9FC]"
-                }`}
+                className={`group relative p-4 transition-colors ${isActive ? "bg-[#F7F9FC]" : "bg-white hover:bg-[#F7F9FC]"
+                  }`}
               >
                 {isActive && !prefersReduced && (
                   <motion.div
@@ -137,18 +136,16 @@ export function HeroEcosystem3D() {
                 )}
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-[11px] font-bold tracking-[0.14em] transition-colors ${
-                      isActive ? "text-[#3558F7]" : "text-slate-400"
-                    }`}
+                    className={`text-[11px] font-bold tracking-[0.14em] transition-colors ${isActive ? "text-[#3558F7]" : "text-slate-400"
+                      }`}
                   >
                     {step.num}
                   </span>
                   <ArrowRight
-                    className={`h-3.5 w-3.5 transition-all ${
-                      isActive
-                        ? "translate-x-0.5 text-[#3558F7]"
-                        : "text-slate-300 group-hover:translate-x-0.5 group-hover:text-[#3558F7]"
-                    }`}
+                    className={`h-3.5 w-3.5 transition-all ${isActive
+                      ? "translate-x-0.5 text-[#3558F7]"
+                      : "text-slate-300 group-hover:translate-x-0.5 group-hover:text-[#3558F7]"
+                      }`}
                     aria-hidden="true"
                   />
                 </div>

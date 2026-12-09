@@ -89,3 +89,33 @@ body {
   outline: 2px solid var(--ix-primary);
   outline-offset: 2px;
 }
+
+.ix-container {
+  width: 100%;
+  max-width: 112.5rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .ix-container {
+    padding-left: 1.75rem;
+    padding-right: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ix-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  .ix-container {
+    padding-left: 3.5rem;
+    padding-right: 3.5rem;
+  }
+}

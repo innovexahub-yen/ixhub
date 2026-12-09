@@ -62,42 +62,67 @@ export default function SspPage() {
   return (
     <div>
       <section className="bg-[#192952] py-16 text-white sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <HeroEntrance className="max-w-3xl">
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
-              <span className="h-[2px] w-5 bg-[#93C5FD]" aria-hidden="true" />
-              <span>Student Pathway Program · SSP</span>
-            </div>
-            <h1 className="font-display text-hero-display mt-5 font-bold">
-              One Guided Pathway From Classroom Theory to Career Readiness.
-            </h1>
-            <p className="mt-5 text-lg leading-relaxed text-slate-200">
-              The Student Pathway Program (SSP) integrates practical technical
-              training, verifiable GitHub projects, real or supervised
-              internship sprints, and 1-to-1 placement readiness into a single
-              cohort-guided journey.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3.5">
-              <Link
-                href="/for-students#student-enquiry"
-                className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2445DF]"
-              >
-                <span>Enquire for Next SSP Cohort</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/programs"
-                className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-              >
-                <span>Compare All 7 Tracks</span>
-              </Link>
-            </div>
-          </HeroEntrance>
+        <div className="ix-container">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <HeroEntrance className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
+                <span className="h-[2px] w-5 bg-[#93C5FD]" aria-hidden="true" />
+                <span>Student Pathway Program · SSP</span>
+              </div>
+              <h1 className="font-display text-hero-display mt-5 font-bold">
+                One Guided Pathway From Classroom Theory to Career Readiness.
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-200">
+                The Student Pathway Program (SSP) integrates practical technical
+                training, verifiable GitHub projects, real or supervised
+                internship sprints, and 1-to-1 placement readiness into a single
+                cohort-guided journey.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3.5">
+                <Link
+                  href="/for-students#student-enquiry"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2445DF]"
+                >
+                  <span>Enquire for Next SSP Cohort</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/programs"
+                  className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                >
+                  <span>Compare All 7 Tracks</span>
+                </Link>
+              </div>
+            </HeroEntrance>
+
+            <HeroEntrance delay={0.1} className="lg:col-span-5">
+              <div className="rounded-xl border border-white/15 bg-[#111D3B] p-6 sm:p-7">
+                <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#93C5FD]">
+                  4-Phase Cohort Architecture
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {sspPhases.map((phase) => (
+                    <div
+                      key={phase.step}
+                      className="rounded-lg border border-white/10 bg-white/5 p-3.5"
+                    >
+                      <div className="text-[11px] font-bold tracking-wider text-[#93C5FD]">
+                        PHASE {phase.step}
+                      </div>
+                      <div className="font-display mt-1 text-sm font-bold text-white">
+                        {phase.title}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </HeroEntrance>
+          </div>
         </div>
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <SectionHeading
             eyebrow="Program Structure"
             title="Four Structured SSP Milestones"
@@ -135,7 +160,7 @@ export default function SspPage() {
       </section>
 
       <section className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-5">
               <SectionHeading

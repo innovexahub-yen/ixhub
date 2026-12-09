@@ -38,8 +38,8 @@ export default function HomePage() {
     <>
       {/* SECTION 1: CORPORATE EDITORIAL HERO */}
       <section className="border-b border-[#E2E8F0] bg-white pt-12 pb-16 sm:pt-18 sm:pb-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-12">
+        <div className="ix-container">
+          <div className="grid items-center gap-12 lg:grid-cols-12 xl:gap-16">
             <div className="lg:col-span-6">
               <HeroEntrance delay={0}>
                 <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
@@ -56,7 +56,7 @@ export default function HomePage() {
               </HeroEntrance>
 
               <HeroEntrance delay={0.12}>
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-[#475569] sm:text-lg">
+                <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
                   {siteConfig.heroDescription}
                 </p>
               </HeroEntrance>
@@ -130,7 +130,7 @@ export default function HomePage() {
 
       {/* SECTION 2: THE PROBLEM WE SOLVE (Hairline Editorial Grid) */}
       <section className="border-b border-[#E2E8F0] bg-[#F7F9FC] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-4">
               <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
@@ -169,7 +169,7 @@ export default function HomePage() {
 
       {/* SECTION 3: ABOUT INNOVEXA HUB */}
       <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
             <Reveal className="lg:col-span-7">
               <SectionHeading
@@ -277,7 +277,7 @@ export default function HomePage() {
 
       {/* SECTION 4: OUR ECOSYSTEM (Deep Corporate Navy Band #192952) */}
       <section id="our-ecosystem" className="bg-[#192952] py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               theme="dark"
@@ -293,7 +293,7 @@ export default function HomePage() {
 
       {/* SECTION 5: COURSES AND SKILL DEVELOPMENT (Scaler 2-Col Track Browser) */}
       <section className="border-b border-[#E2E8F0] bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               eyebrow="Courses & Skill Development"
@@ -317,7 +317,7 @@ export default function HomePage() {
 
       {/* SECTION 6: INTERNSHIPS AND REAL-WORLD PROJECTS */}
       <section className="bg-[#F7F9FC] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               eyebrow="Internships & Practical Experience"
@@ -339,9 +339,8 @@ export default function HomePage() {
             {internshipModels.map((model, idx) => (
               <Reveal key={model.title} delay={idx * 0.08}>
                 <div
-                  className={`flex h-full flex-col justify-between rounded-lg border border-[#E2E8F0] border-t-4 bg-white p-7 sm:p-8 ${
-                    idx === 0 ? "border-t-[#3558F7]" : "border-t-[#192952]"
-                  }`}
+                  className={`flex h-full flex-col justify-between rounded-lg border border-[#E2E8F0] border-t-4 bg-white p-7 sm:p-8 ${idx === 0 ? "border-t-[#3558F7]" : "border-t-[#192952]"
+                    }`}
                 >
                   <div>
                     <div className="inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-[#3558F7]">
@@ -383,7 +382,7 @@ export default function HomePage() {
 
       {/* SECTION 7: CAREER GUIDANCE, PROOF OF WORK & COMPARISON */}
       <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               eyebrow="Why SSP Works"
@@ -490,7 +489,7 @@ export default function HomePage() {
 
       {/* SECTION 8: PLACEMENT AND HIRING ECOSYSTEM */}
       <section className="bg-[#111D3B] py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               theme="dark"
@@ -571,7 +570,7 @@ export default function HomePage() {
 
       {/* SECTION 9 & 10: SOLUTIONS FOR COLLEGES & EMPLOYERS */}
       <section className="bg-[#F7F9FC] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="grid gap-8 lg:grid-cols-2">
             {/* Section 9: For Colleges */}
             <Reveal className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-8">
@@ -661,7 +660,7 @@ export default function HomePage() {
 
       {/* SECTION 11: OUR LEARNING PROCESS */}
       <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <Reveal>
             <SectionHeading
               eyebrow="Our Learning Process"
@@ -676,7 +675,7 @@ export default function HomePage() {
 
       {/* SECTION 12: HACKATHONS AND INNOVATION CHALLENGES */}
       <section className="bg-[#F7F9FC] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="ix-container">
           <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#192952] text-white">
             <div className="grid lg:grid-cols-12">
               <div className="p-8 sm:p-12 lg:col-span-7">
@@ -740,44 +739,56 @@ export default function HomePage() {
 
       {/* SECTION 13: FAQ */}
       <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              align="center"
-              eyebrow="Frequently Asked Questions"
-              title="Clear Answers About Innovexa Hub"
-              description="Everything students, educational institutions, and employers ask before getting started."
-            />
-          </Reveal>
+        <div className="ix-container">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <Reveal className="lg:sticky lg:top-28 lg:col-span-4">
+              <SectionHeading
+                eyebrow="Frequently Asked Questions"
+                title="Clear Answers About Innovexa Hub"
+                description="Everything students, educational institutions, and employers ask before getting started."
+              />
+              <div className="mt-6">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-[#3558F7] hover:underline"
+                >
+                  <span>Still have questions? Talk to our team</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </Reveal>
 
-          <div className="mt-12">
-            <FaqAccordion items={homepageFaqs} />
+            <div className="lg:col-span-8">
+              <FaqAccordion items={homepageFaqs} />
+            </div>
           </div>
         </div>
       </section>
 
       {/* SECTION 16: FINAL CTA */}
       <section className="bg-[#192952] py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <Reveal>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Your Future Deserves More Than a Degree.
-            </h2>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
-              Build practical skills, gain experience and move forward with
-              Innovexa Hub.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
+        <div className="ix-container">
+          <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+                Your Future Deserves More Than a Degree.
+              </h2>
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
+                Build practical skills, gain experience and move forward with
+                Innovexa Hub.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-4 sm:flex-row lg:items-center">
               <Link
                 href="/for-students#student-enquiry"
-                className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2445DF]"
+                className="inline-flex items-center justify-center gap-2 rounded-md bg-[#3558F7] px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2445DF]"
               >
                 <span>Start Your Career Journey</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white hover:bg-white/15"
+                className="inline-flex items-center justify-center gap-2 rounded-md border border-white/25 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white hover:bg-white/15"
               >
                 <span>Talk to Our Team</span>
               </Link>

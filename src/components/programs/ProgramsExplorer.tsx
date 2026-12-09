@@ -46,11 +46,10 @@ export function ProgramsExplorer() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
-                  active
-                    ? "bg-[#3558F7] text-white"
-                    : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#3558F7] hover:text-[#192952]"
-                }`}
+                className={`rounded-md px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${active
+                  ? "bg-[#3558F7] text-white"
+                  : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#3558F7] hover:text-[#192952]"
+                  }`}
               >
                 {cat}
               </button>
@@ -97,7 +96,7 @@ export function ProgramsExplorer() {
       ) : (
         <motion.div
           layout={!prefersReduced}
-          className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
           <AnimatePresence mode="popLayout">
             {filteredPrograms.map((program) => (
