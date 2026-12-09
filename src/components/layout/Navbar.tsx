@@ -12,7 +12,7 @@ import { ScrollProgressBar } from "@/components/motion/MotionPrimitives";
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -24,8 +24,19 @@ export function Navbar() {
 
   useEffect(() => {
     setMobileOpen(false);
-    setAboutOpen(false);
+    setOpenDropdown(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setOpenDropdown(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white">
@@ -92,17 +103,22 @@ export function Navbar() {
                     item.children?.some((c) => c.href === pathname);
 
               if (item.children) {
+                const isOpen = openDropdown === item.label;
                 return (
                   <div
                     key={item.label}
                     className="relative"
-                    onMouseEnter={() => setAboutOpen(true)}
-                    onMouseLeave={() => setAboutOpen(false)}
+                    onMouseEnter={() => setOpenDropdown(item.label)}
+                    onMouseLeave={() => setOpenDropdown(null)}
                   >
                     <button
                       type="button"
-                      aria-expanded={aboutOpen}
-                      onClick={() => setAboutOpen((prev) => !prev)}
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setOpenDropdown((prev) =>
+                          prev === item.label ? null : item.label
+                        )
+                      }
                       className={`inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
                         isActive
                           ? "bg-[#EEF3FF] text-[#3558F7]"
@@ -112,15 +128,15 @@ export function Navbar() {
                       <span>{item.label}</span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                          aboutOpen ? "rotate-180" : ""
+                          isOpen ? "rotate-180" : ""
                         }`}
                         aria-hidden="true"
                       />
                     </button>
 
-                    {aboutOpen && (
+                    {isOpen && (
                       <div className="absolute left-0 top-full pt-2">
-                        <div className="w-64 rounded-lg border border-[#E2E8F0] bg-white p-2 shadow-xl">
+                        <div className="w-72 rounded-lg border border-[#E2E8F0] bg-white p-2 shadow-xl">
                           {item.children.map((child) => (
                             <Link
                               key={child.href}

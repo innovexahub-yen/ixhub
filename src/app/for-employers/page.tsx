@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, Building2, CheckCircle2, Info } from "lucide-react";
 import { employerAudienceData } from "@/data/audiences";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { EmployerHiringForm } from "@/components/forms/EmployerHiringForm";
 import { HeroEntrance } from "@/components/motion/MotionPrimitives";
 
@@ -106,6 +107,19 @@ export default function ForEmployersPage() {
 
           <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
             <EmployerHiringForm sourcePage="/for-employers" />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="Employer FAQ"
+            title="Questions From Hiring Teams"
+          />
+          <div className="mt-10">
+            <FaqAccordion items={employerAudienceData.faqs} />
           </div>
         </div>
       </section>

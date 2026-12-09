@@ -88,6 +88,35 @@ export function Footer() {
                   <span>Connect via online enquiry form</span>
                 </Link>
               )}
+
+              {[
+                { label: "LinkedIn", href: siteConfig.socials.linkedin },
+                { label: "Instagram", href: siteConfig.socials.instagram },
+                { label: "GitHub", href: siteConfig.socials.github },
+                { label: "YouTube", href: siteConfig.socials.youtube },
+              ].some((s) => Boolean(s.href)) && (
+                <div className="flex flex-wrap gap-3 pt-2">
+                  {[
+                    { label: "LinkedIn", href: siteConfig.socials.linkedin },
+                    { label: "Instagram", href: siteConfig.socials.instagram },
+                    { label: "GitHub", href: siteConfig.socials.github },
+                    { label: "YouTube", href: siteConfig.socials.youtube },
+                  ]
+                    .filter((s) => Boolean(s.href))
+                    .map((s) => (
+                      <a
+                        key={s.label}
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-semibold text-[#192952] hover:border-[#3558F7] hover:text-[#3558F7]"
+                      >
+                        <span>{s.label}</span>
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -149,6 +178,11 @@ export function Footer() {
                 Pathways
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
+                <li>
+                  <Link href="/ssp" className="hover:text-[#3558F7]">
+                    Student Pathway Program (SSP)
+                  </Link>
+                </li>
                 <li>
                   <Link href="/for-students" className="hover:text-[#3558F7]">
                     For Students

@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
     },
     { path: "/programs", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/ssp", priority: 0.9, changeFrequency: "weekly" as const },
     {
       path: "/for-students",
       priority: 0.9,

@@ -73,13 +73,12 @@ export default function AboutPage() {
                 </p>
 
                 <div className="mt-5 border-t border-[#E2E8F0] pt-5 text-xs leading-relaxed text-[#475569]">
-                  <strong>Corporate Transparency:</strong>{" "}
-                  {siteConfig.legalEntity.name} registration status is currently{" "}
+                  <strong>Corporate Entity:</strong>{" "}
+                  {siteConfig.legalEntity.name} (
                   <span className="font-semibold text-[#192952]">
                     {siteConfig.legalEntity.registrationStatus}
                   </span>
-                  . Incorporation status is kept configurable and will only be
-                  presented as incorporated once verified.
+                  ), headquartered in {siteConfig.legalEntity.headquarters}.
                 </div>
               </div>
 
@@ -164,6 +163,63 @@ export default function AboutPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-[#E2E8F0] bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SectionHeading
+            eyebrow="Leadership"
+            title="Founding & Operations Team"
+            description="Innovexa Hub is led by builders focused on practical skill development, campus partnerships, and career outcomes across Tamil Nadu, Karnataka, and India."
+          />
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                initials: "S",
+                name: "Susidharan",
+                role: "Founder",
+                focus: "Strategy, ecosystem growth & institutional partnerships",
+              },
+              {
+                initials: "K",
+                name: "Keerthinathan",
+                role: "Founder",
+                focus: "Curriculum direction, builder community & mentorship",
+              },
+              {
+                initials: "SN",
+                name: "Shreenidhi",
+                role: "Founder",
+                focus: "Student success, programme operations & employer outreach",
+              },
+              {
+                initials: "J",
+                name: "Jaiakash",
+                role: "Platform & Operations Admin",
+                focus: "Technical platform, learner workflows & systems delivery",
+              },
+            ].map((member) => (
+              <div
+                key={member.name}
+                className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#192952] font-display text-sm font-bold text-white">
+                  {member.initials}
+                </div>
+                <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
+                  {member.name}
+                </h3>
+                <div className="text-xs font-bold uppercase tracking-wider text-[#3558F7]">
+                  {member.role}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+                  {member.focus}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

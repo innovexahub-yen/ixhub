@@ -23,12 +23,30 @@ export function ProgramCard({ program, compact = false }: ProgramCardProps) {
         </div>
 
         <div className="p-6">
+          {!compact && program.deliveryFormat && (
+            <div className="mb-2 inline-block rounded bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#3558F7]">
+              {program.deliveryFormat}
+            </div>
+          )}
           <h3 className="font-display text-xl font-bold tracking-tight text-[#192952] transition-colors group-hover:text-[#3558F7]">
             {program.title}
           </h3>
           <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
             {program.summary}
           </p>
+
+          {!compact && program.curriculumModules && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {program.curriculumModules.map((mod, idx) => (
+                <span
+                  key={mod}
+                  className="rounded border border-[#E2E8F0] bg-[#F7F9FC] px-2 py-0.5 text-[11px] font-medium text-[#475569]"
+                >
+                  {idx + 1}. {mod}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="mt-5 border-t border-[#E2E8F0] pt-4">
             <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#192952]">

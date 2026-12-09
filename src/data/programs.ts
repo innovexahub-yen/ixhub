@@ -45,6 +45,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Engineering students, graduates & technical upskillers",
     accentColor: "indigo",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "Students, freshers & upskillers with basic math/logic interest",
+    curriculumModules: [
+      "Python & Data Handling",
+      "Supervised & Unsupervised ML",
+      "Model Evaluation & Applied NLP",
+      "Capstone Deployment & GitHub Review",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "data-science",
@@ -67,6 +76,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Students, analysts & career switchers",
     accentColor: "teal",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "Graduates & students across technical and analytical streams",
+    curriculumModules: [
+      "Statistical Foundations & EDA",
+      "Data Wrangling with Python",
+      "Predictive Modelling & Validation",
+      "Case-Study Portfolio & Interview Prep",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "full-stack",
@@ -89,6 +107,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Aspiring software engineers & final-year students",
     accentColor: "indigo",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "CS/IT students, graduates & aspiring software developers",
+    curriculumModules: [
+      "Modern Frontend & UI Components",
+      "Backend APIs & Server Logic",
+      "Relational Databases & Auth",
+      "Git Workflow, Testing & Live Deploy",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "python",
@@ -111,6 +138,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Beginners, college students & foundation learners",
     accentColor: "teal",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "Beginners, school/college students & foundation learners",
+    curriculumModules: [
+      "Core Python & Control Flow",
+      "Object-Oriented Programming",
+      "Data Structures & File Automation",
+      "APIs, Debugging & Assessments",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "cloud-computing",
@@ -133,6 +169,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "CS/IT students & aspiring DevOps/Cloud engineers",
     accentColor: "indigo",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "CS/IT students & aspiring cloud/infrastructure engineers",
+    curriculumModules: [
+      "Cloud Compute, Storage & Networking",
+      "IAM, Security & Environment Hygiene",
+      "Containers & CI/CD Basics",
+      "Observability & Architecture Labs",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "cybersecurity",
@@ -155,6 +200,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Students interested in AppSec, SecOps & IT security",
     accentColor: "teal",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "Students & IT learners interested in AppSec and SecOps",
+    curriculumModules: [
+      "Network & Web Security Basics",
+      "OWASP Vulnerabilities & Analysis",
+      "Logging, Hardening & Hygiene",
+      "Defensive Lab Evaluations",
+    ],
+    enrolmentOpen: true,
   },
   {
     id: "data-analytics",
@@ -177,6 +231,15 @@ export const programsData: ProgramItem[] = [
     ],
     targetLearners: "Graduates across technical and non-technical streams",
     accentColor: "indigo",
+    deliveryFormat: "Live Mentor-Led · Online & Hosur Hybrid",
+    eligibility: "Graduates from technical, commerce & analytical backgrounds",
+    curriculumModules: [
+      "SQL Querying & Data Prep",
+      "Spreadsheet Modelling & Cleaning",
+      "KPI Framing & Dashboards",
+      "Business Reporting Case Studies",
+    ],
+    enrolmentOpen: true,
   },
 ];
 

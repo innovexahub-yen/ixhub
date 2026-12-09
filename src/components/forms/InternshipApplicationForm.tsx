@@ -371,7 +371,7 @@ export function InternshipApplicationForm({
 
         <FieldWrapper
           id="intern-portfolio"
-          label="GitHub / Portfolio Link"
+          label="GitHub / LinkedIn / Resume Link"
           error={fieldErrors.portfolioUrl?.[0]}
         >
           <input

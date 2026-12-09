@@ -140,6 +140,28 @@ export const collegeAudienceData = {
         "Support students with portfolios, mentorship, and employer-readiness preparation.",
     },
   ],
+  faqs: [
+    {
+      question: "How does a college partnership start with Innovexa Hub?",
+      answer:
+        "Submit an enquiry on this page with your institution name, departments, and target student cohorts. Our academic partnerships team schedules a discovery call to align on training modules, skill assessments, or campus hackathons.",
+    },
+    {
+      question: "Can programmes be aligned with our semester calendar?",
+      answer:
+        "Yes. Workshops, bootcamps, baseline assessments, and project sprints are structured to fit around semester timetables, lab hours, or pre-placement training windows.",
+    },
+    {
+      question: "Do you support Tier-2 and Tier-3 campuses outside metro cities?",
+      answer:
+        "Yes. Headquartered in Hosur, Tamil Nadu, we actively collaborate with colleges across Tamil Nadu, Karnataka, and Pan-India through both hybrid and online-first delivery.",
+    },
+    {
+      question: "How are student outcomes measured during a campus engagement?",
+      answer:
+        "We track baseline vs. post-training skill evaluations, attendance, GitHub/project completion milestones, and mock-interview readiness signals so placement cells have clear visibility.",
+    },
+  ],
 } as const;
 
 export const employerAudienceData = {
@@ -187,6 +209,28 @@ export const employerAudienceData = {
   ],
   transparencyNote:
     "Credibility first: We are actively building our employer and candidate ecosystem from Tamil Nadu and Karnataka outward. Rather than claiming inflated legacy databases, we work directly with hiring teams to curate aligned, practically assessed candidates.",
+  faqs: [
+    {
+      question: "What kind of roles can employers hire for through Innovexa Hub?",
+      answer:
+        "We focus on early-career and internship talent across Software Engineering (Full Stack, Python), AI/ML, Data Science, Data Analytics, Cloud, and Cybersecurity.",
+    },
+    {
+      question: "How are candidates evaluated before profiles are shared?",
+      answer:
+        "Candidates complete practical coding or analytical assignments, supervised project sprints, documented GitHub/portfolio reviews, and readiness checks aligned to your role expectations.",
+    },
+    {
+      question: "Can startups or MSMEs host short-term internships before full-time offers?",
+      answer:
+        "Yes. We support internship-to-hire pathways where your team can evaluate a candidate's execution on real tasks before extending a full-time offer.",
+    },
+    {
+      question: "How quickly can our team get started?",
+      answer:
+        "Submit your role skills and hiring timeline in the form below. Our partnerships team reviews submissions daily and connects directly to align on candidate criteria.",
+    },
+  ],
 } as const;
 
 export const aboutPageData = {

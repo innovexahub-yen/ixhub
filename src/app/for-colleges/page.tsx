@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, CheckCircle2, GraduationCap } from "lucide-react";
 import { collegeAudienceData } from "@/data/audiences";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { CollegePartnershipForm } from "@/components/forms/CollegePartnershipForm";
 import { HeroEntrance } from "@/components/motion/MotionPrimitives";
 
@@ -126,6 +127,19 @@ export default function ForCollegesPage() {
 
           <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
             <CollegePartnershipForm sourcePage="/for-colleges" />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#F7F9FC] py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="Institutional FAQ"
+            title="Questions From Placement & Academic Teams"
+          />
+          <div className="mt-10">
+            <FaqAccordion items={collegeAudienceData.faqs} />
           </div>
         </div>
       </section>

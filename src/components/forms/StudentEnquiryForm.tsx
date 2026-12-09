@@ -387,7 +387,7 @@ export function StudentEnquiryForm({
 
         <FieldWrapper
           id="student-portfolio"
-          label="GitHub / LinkedIn / Portfolio URL"
+          label="GitHub / LinkedIn / Resume Link"
           error={fieldErrors.portfolioUrl?.[0]}
         >
           <input

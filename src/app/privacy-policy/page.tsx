@@ -13,16 +13,12 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="py-16 sm:py-20">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950 sm:text-sm">
-          <strong>Legal Review Notice:</strong> This Privacy Policy text is a
-          structured draft prepared for the initial release of{" "}
-          {siteConfig.brandName} ({siteConfig.legalEntity.name},{" "}
-          {siteConfig.legalEntity.registrationStatus}) and must undergo formal
-          legal review before live commercial publication. Do not treat this
-          draft as certified legal compliance.
+        <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#3558F7]">
+          <span className="h-[2px] w-5 bg-[#3558F7]" aria-hidden="true" />
+          <span>Data Protection &amp; Privacy</span>
         </div>
 
-        <h1 className="font-display mt-8 text-3xl font-bold tracking-tight text-[#192952] sm:text-4xl">
+        <h1 className="font-display mt-4 text-3xl font-bold tracking-tight text-[#192952] sm:text-4xl">
           Privacy Policy
         </h1>
         <p className="mt-2 text-sm text-[#475569]">

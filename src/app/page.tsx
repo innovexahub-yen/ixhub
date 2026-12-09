@@ -11,13 +11,10 @@ import {
 import { siteConfig } from "@/config/site";
 import {
   problemPoints,
-  companyStoryParagraphs,
   internshipModels,
   mentorshipPillars,
   placementEcosystemValue,
-  whyInnovexaPillars,
   hackathonHighlights,
-  futureInitiatives,
   homepageFaqs,
 } from "@/data/ecosystem";
 import { HeroEcosystem3D } from "@/components/hero/HeroEcosystem3D";
@@ -149,7 +146,7 @@ export default function HomePage() {
             </Reveal>
 
             <StaggerGrid className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-8">
-              {problemPoints.map((point, index) => (
+              {problemPoints.slice(0, 4).map((point, index) => (
                 <StaggerItem key={point.title}>
                   <div className="border-t-2 border-[#CBD5E1] pt-5 transition-colors hover:border-[#3558F7]">
                     <span className="text-xs font-bold tracking-[0.14em] text-[#3558F7]">
@@ -179,17 +176,37 @@ export default function HomePage() {
                 title="Born From a Builder Community to Connect Education and Employment"
               />
               <div className="mt-6 space-y-4 border-l-2 border-[#3558F7] pl-6 text-base leading-relaxed text-[#475569]">
-                {companyStoryParagraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
+                <p>
+                  Innovexa Hub was born from a student-led builder and
+                  innovation community after seeing capable graduates struggle
+                  between college theory and industry hiring expectations.
+                </p>
+                <p>
+                  Through our structured{" "}
+                  <Link
+                    href="/ssp"
+                    className="font-semibold text-[#3558F7] hover:underline"
+                  >
+                    Student Pathway Program (SSP)
+                  </Link>
+                  , practical skill tracks, supervised &amp; partner
+                  internships, and 1-to-1 mentorship, learners build skills they
+                  can demonstrate and explain with confidence.
+                </p>
               </div>
               <div className="mt-8 flex flex-wrap gap-3.5">
+                <Link
+                  href="/ssp"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#3558F7] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2445DF]"
+                >
+                  <span>Explore SSP Pathway</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
                 <Link
                   href="/about"
                   className="inline-flex items-center gap-2 rounded-md bg-[#192952] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#111D3B]"
                 >
                   <span>Read Our Story</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/vision-mission"
@@ -565,36 +582,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 11: WHY INNOVEXA HUB? (Architectural Border-Left Matrix) */}
+      {/* SECTION 11: OUR LEARNING PROCESS */}
       <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Why Innovexa Hub?"
-              title="Designed as Career Infrastructure, Not a Standalone Course Site"
-              description="Every layer of our ecosystem reinforces practical capability, proof of work, and meaningful career mobility."
-            />
-          </Reveal>
-
-          <StaggerGrid className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {whyInnovexaPillars.map((item) => (
-              <StaggerItem key={item.title}>
-                <div className="border-l-2 border-[#E2E8F0] pl-5 transition-colors hover:border-[#3558F7]">
-                  <h3 className="font-display text-base font-bold text-[#192952]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#475569]">
-                    {item.description}
-                  </p>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
-        </div>
-      </section>
-
-      {/* SECTION 12: OUR LEARNING PROCESS */}
-      <section className="bg-[#F7F9FC] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -608,8 +597,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 13: HACKATHONS AND INNOVATION CHALLENGES */}
-      <section className="bg-white py-20 sm:py-24">
+      {/* SECTION 12: HACKATHONS AND INNOVATION CHALLENGES */}
+      <section className="bg-[#F7F9FC] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#192952] text-white">
             <div className="grid lg:grid-cols-12">
@@ -672,40 +661,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 14: FUTURE OF CAREER INFRASTRUCTURE */}
-      <section className="bg-[#F7F9FC] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Innovation Roadmap"
-              title="Building the Future of Career Infrastructure."
-              description="Alongside our core learning, internship, mentorship, and hiring initiatives, we are actively architecting next-generation verticals. Items below represent planned or evolving initiatives rather than live self-serve products."
-            />
-          </Reveal>
-
-          <StaggerGrid className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {futureInitiatives.map((item) => (
-              <StaggerItem key={item.title}>
-                <div className="flex h-full flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-6">
-                  <div>
-                    <span className="inline-block rounded bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#3558F7]">
-                      {item.tag}
-                    </span>
-                    <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
-        </div>
-      </section>
-
-      {/* SECTION 15: FAQ */}
+      {/* SECTION 13: FAQ */}
       <section className="bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <Reveal>

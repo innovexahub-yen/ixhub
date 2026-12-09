@@ -45,6 +45,12 @@ export const siteConfig = {
     googleSiteVerification:
       process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim() || "",
   },
+  socials: {
+    linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "",
+    instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "",
+    github: process.env.NEXT_PUBLIC_GITHUB_URL?.trim() || "",
+    youtube: process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "",
+  },
   navItems: [
     { label: "Home", href: "/" },
     {
@@ -54,7 +60,7 @@ export const siteConfig = {
         {
           label: "About Innovexa Hub",
           href: "/about",
-          description: "Our story, purpose, and ecosystem model",
+          description: "Our story, leadership, and ecosystem model",
         },
         {
           label: "Vision & Mission",
@@ -63,7 +69,22 @@ export const siteConfig = {
         },
       ],
     },
-    { label: "Programs", href: "/programs" },
+    {
+      label: "Programs",
+      href: "/programs",
+      children: [
+        {
+          label: "All Career Programs",
+          href: "/programs",
+          description: "7 practical technical capability tracks",
+        },
+        {
+          label: "Student Pathway Program (SSP)",
+          href: "/ssp",
+          description: "Guided Learn → Build → Intern → Place track",
+        },
+      ],
+    },
     { label: "For Students", href: "/for-students" },
     { label: "For Colleges", href: "/for-colleges" },
     { label: "For Employers", href: "/for-employers" },

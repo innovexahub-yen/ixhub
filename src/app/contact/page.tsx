@@ -119,9 +119,10 @@ export default function ContactPage() {
 
                   {!mailtoUrl && !whatsappUrl && (
                     <div className="rounded-md border border-[#E2E8F0] bg-white p-4 text-xs leading-relaxed text-[#475569]">
-                      Direct email and WhatsApp contact details are configured
-                      via environment settings prior to public launch. Use the
-                      online enquiry form here to reach our team immediately.
+                      Submit your details via the enquiry form on this page or
+                      any pathway-specific form below — our admissions and
+                      partnerships team reviews submissions daily and responds
+                      within 1–2 business days.
                     </div>
                   )}
                 </div>

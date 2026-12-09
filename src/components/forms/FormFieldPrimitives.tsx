@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Upload, Info } from "lucide-react";
+import { CheckCircle2, AlertCircle, Upload } from "lucide-react";
 
 export interface ResumeCapabilityState {
   loaded: boolean;
@@ -157,30 +157,8 @@ export function ResumeUploadField({
   file: File | null;
   onFileChange: (file: File | null) => void;
 }) {
-  if (!capability.loaded) {
-    return (
-      <div className="rounded-md border border-[#E2E8F0] bg-[#F7F9FC] p-3.5 text-xs text-[#475569]">
-        Checking secure resume upload availability...
-      </div>
-    );
-  }
-
-  if (!capability.enabled) {
-    return (
-      <div className="rounded-md border border-[#CBD5E1] bg-[#F7F9FC] p-3.5 text-xs leading-relaxed text-[#192952]">
-        <div className="flex items-start gap-2">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#3558F7]" />
-          <div>
-            <span className="font-bold">
-              Resume upload is temporarily unavailable
-            </span>{" "}
-            while private file storage is being configured. Please include your
-            GitHub, LinkedIn, or portfolio URL above, or share your resume when
-            our team contacts you.
-          </div>
-        </div>
-      </div>
-    );
+  if (!capability.loaded || !capability.enabled) {
+    return null;
   }
 
   return (
