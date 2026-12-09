@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -11,6 +12,7 @@ import { ScrollProgressBar } from "@/components/motion/MotionPrimitives";
 
 export function Navbar() {
   const pathname = usePathname();
+  const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -115,32 +117,51 @@ export function Navbar() {
                       />
                     </button>
 
-                    {isOpen && (
-                      <div className="absolute left-0 top-full pt-2">
-                        <div className="w-72 rounded-lg border border-[#E2E8F0] bg-white p-2 shadow-xl">
-                          {item.children.map((child) => (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className={`block rounded-md px-3.5 py-2.5 transition-colors ${
-                                pathname === child.href
-                                  ? "bg-[#EEF3FF] text-[#3558F7]"
-                                  : "hover:bg-[#F7F9FC]"
-                              }`}
-                            >
-                              <div className="text-sm font-bold text-[#192952]">
-                                {child.label}
-                              </div>
-                              {child.description && (
-                                <div className="mt-0.5 text-xs text-[#475569]">
-                                  {child.description}
+                    <AnimatePresence>
+                      {isOpen && (
+                        <motion.div
+                          initial={
+                            prefersReduced
+                              ? false
+                              : { opacity: 0, y: 6, scale: 0.98 }
+                          }
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={
+                            prefersReduced
+                              ? undefined
+                              : { opacity: 0, y: 4, scale: 0.98 }
+                          }
+                          transition={{
+                            duration: 0.16,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="absolute left-0 top-full pt-2"
+                        >
+                          <div className="w-72 rounded-lg border border-[#E2E8F0] bg-white p-2 shadow-xl">
+                            {item.children.map((child) => (
+                              <Link
+                                key={child.href}
+                                href={child.href}
+                                className={`block rounded-md px-3.5 py-2.5 transition-colors ${
+                                  pathname === child.href
+                                    ? "bg-[#EEF3FF] text-[#3558F7]"
+                                    : "hover:bg-[#F7F9FC]"
+                                }`}
+                              >
+                                <div className="text-sm font-bold text-[#192952]">
+                                  {child.label}
                                 </div>
-                              )}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                                {child.description && (
+                                  <div className="mt-0.5 text-xs text-[#475569]">
+                                    {child.description}
+                                  </div>
+                                )}
+                              </Link>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               }
@@ -193,11 +214,16 @@ export function Navbar() {
         </div>
 
         {/* Mobile Menu Drawer */}
-        {mobileOpen && (
-          <div
-            id="mobile-navigation"
-            className="max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-[#E2E8F0] bg-white px-4 pb-6 pt-4 shadow-xl lg:hidden"
-          >
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              id="mobile-navigation"
+              initial={prefersReduced ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-[#E2E8F0] bg-white px-4 pb-6 pt-4 shadow-xl lg:hidden"
+            >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
               {siteConfig.navItems.map((item) => (
                 <div key={item.label}>
@@ -244,8 +270,9 @@ export function Navbar() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         <ScrollProgressBar />
       </div>

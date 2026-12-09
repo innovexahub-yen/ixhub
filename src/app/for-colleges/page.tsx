@@ -4,7 +4,13 @@ import { collegeAudienceData } from "@/data/audiences";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { CollegePartnershipForm } from "@/components/forms/CollegePartnershipForm";
-import { HeroEntrance } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  HoverLift,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "For Colleges & Institutions",
@@ -48,19 +54,18 @@ export default function ForCollegesPage() {
             eyebrow="Institutional Context"
             title="Bridging Campus Curricula and Real Hiring Signals"
           />
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-2">
             {collegeAudienceData.challenges.map((challenge) => (
-              <div
-                key={challenge}
-                className="flex items-start gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-6"
-              >
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#3558F7]" />
-                <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
-                  {challenge}
-                </p>
-              </div>
+              <StaggerItem key={challenge}>
+                <div className="flex h-full items-start gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-6">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#3558F7]" />
+                  <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
+                    {challenge}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
@@ -71,21 +76,23 @@ export default function ForCollegesPage() {
             title="Modular Collaboration Built Around Your Academic Calendar"
           />
 
-          <div className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {collegeAudienceData.services.map((service, idx) => (
-              <div key={service.title} className="border-t border-[#E2E8F0] pt-5">
-                <span className="text-xs font-bold text-[#3558F7]">
-                  0{idx + 1}
-                </span>
-                <h3 className="font-display mt-1.5 text-lg font-bold text-[#192952]">
-                  {service.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  {service.description}
-                </p>
-              </div>
+              <StaggerItem key={service.title}>
+                <div className="border-t border-[#E2E8F0] pt-5 transition-colors hover:border-[#3558F7]">
+                  <span className="text-xs font-bold text-[#3558F7]">
+                    0{idx + 1}
+                  </span>
+                  <h3 className="font-display mt-1.5 text-lg font-bold text-[#192952]">
+                    {service.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    {service.description}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
@@ -96,29 +103,30 @@ export default function ForCollegesPage() {
             title="Our Four-Step Partnership Process"
           />
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {collegeAudienceData.partnershipSteps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6"
-              >
-                <span className="text-xs font-bold tracking-wider text-[#3558F7]">
-                  STEP {item.step}
-                </span>
-                <h3 className="font-display mt-2 text-lg font-bold text-[#192952]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  {item.description}
-                </p>
-              </div>
+              <StaggerItem key={item.step}>
+                <HoverLift className="h-full">
+                  <div className="h-full rounded-lg border border-[#E2E8F0] bg-white p-6 transition-colors hover:border-[#3558F7]/40">
+                    <span className="text-xs font-bold tracking-wider text-[#3558F7]">
+                      STEP {item.step}
+                    </span>
+                    <h3 className="font-display mt-2 text-lg font-bold text-[#192952]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                      {item.description}
+                    </p>
+                  </div>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
       <section id="college-enquiry" className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <Reveal className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Institutional Enquiry"
             title="Partner With Innovexa Hub"
@@ -128,7 +136,7 @@ export default function ForCollegesPage() {
           <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
             <CollegePartnershipForm sourcePage="/for-colleges" />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="bg-[#F7F9FC] py-16 sm:py-20">

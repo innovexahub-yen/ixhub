@@ -12,7 +12,13 @@ import {
 import { programsData } from "@/data/programs";
 import { placementEcosystemValue } from "@/data/ecosystem";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { HeroEntrance, Reveal } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  HoverLift,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "Student Pathway Program (SSP)",
@@ -98,32 +104,33 @@ export default function SspPage() {
             description="Every SSP learner progresses through measurable practical checkpoints rather than passive lecture hours."
           />
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <StaggerGrid className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {sspPhases.map((phase) => {
               const Icon = phase.icon;
               return (
-                <Reveal
-                  key={phase.step}
-                  className="rounded-lg border border-[#E2E8F0] bg-white p-6"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold tracking-wider text-[#3558F7]">
-                      PHASE {phase.step}
-                    </span>
-                    <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EEF3FF] text-[#3558F7]">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                <StaggerItem key={phase.step}>
+                  <HoverLift className="h-full">
+                    <div className="h-full rounded-lg border border-[#E2E8F0] bg-white p-6 transition-colors hover:border-[#3558F7]/40">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold tracking-wider text-[#3558F7]">
+                          PHASE {phase.step}
+                        </span>
+                        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EEF3FF] text-[#3558F7]">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                      </div>
+                      <h2 className="font-display mt-4 text-lg font-bold text-[#192952]">
+                        {phase.title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                        {phase.description}
+                      </p>
                     </div>
-                  </div>
-                  <h2 className="font-display mt-4 text-lg font-bold text-[#192952]">
-                    {phase.title}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                    {phase.description}
-                  </p>
-                </Reveal>
+                  </HoverLift>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
@@ -157,7 +164,7 @@ export default function SspPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-7">
+            <Reveal className="lg:col-span-7">
               <div className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6 sm:p-8">
                 <h2 className="font-display text-xl font-bold text-[#192952]">
                   Available SSP Specialization Tracks
@@ -167,29 +174,30 @@ export default function SspPage() {
                   focus area:
                 </p>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <StaggerGrid className="mt-5 grid gap-3 sm:grid-cols-2">
                   {programsData.map((program) => (
-                    <Link
-                      key={program.id}
-                      href={`/for-students?program=${encodeURIComponent(
-                        program.title
-                      )}#student-enquiry`}
-                      className="group flex items-center justify-between rounded-md border border-[#E2E8F0] bg-white px-4 py-3.5 transition-colors hover:border-[#3558F7]"
-                    >
-                      <div>
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#3558F7]">
-                          {program.category}
+                    <StaggerItem key={program.id}>
+                      <Link
+                        href={`/for-students?program=${encodeURIComponent(
+                          program.title
+                        )}#student-enquiry`}
+                        className="group flex items-center justify-between rounded-md border border-[#E2E8F0] bg-white px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:border-[#3558F7]"
+                      >
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#3558F7]">
+                            {program.category}
+                          </div>
+                          <div className="font-display mt-0.5 text-sm font-bold text-[#192952] group-hover:text-[#3558F7]">
+                            {program.shortTitle}
+                          </div>
                         </div>
-                        <div className="font-display mt-0.5 text-sm font-bold text-[#192952] group-hover:text-[#3558F7]">
-                          {program.shortTitle}
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#3558F7]" />
-                    </Link>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#3558F7]" />
+                      </Link>
+                    </StaggerItem>
                   ))}
-                </div>
+                </StaggerGrid>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>

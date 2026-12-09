@@ -4,7 +4,13 @@ import { ArrowRight, Compass, Flag } from "lucide-react";
 import { aboutPageData } from "@/data/audiences";
 import { futureInitiatives } from "@/data/ecosystem";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { HeroEntrance } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  HoverLift,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "Vision and Mission",
@@ -33,7 +39,7 @@ export default function VisionMissionPage() {
       <section className="bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-2">
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-8 sm:p-10">
+            <Reveal className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-8 sm:p-10">
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#3558F7] text-white">
                 <Compass className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -46,9 +52,12 @@ export default function VisionMissionPage() {
               <p className="mt-4 text-sm leading-relaxed text-[#475569] sm:text-base">
                 {aboutPageData.visionExpanded}
               </p>
-            </div>
+            </Reveal>
 
-            <div className="rounded-lg bg-[#192952] p-8 text-white sm:p-10">
+            <Reveal
+              delay={0.08}
+              className="rounded-lg bg-[#192952] p-8 text-white sm:p-10"
+            >
               <div className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-[#192952]">
                 <Flag className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -68,7 +77,7 @@ export default function VisionMissionPage() {
                   readiness.
                 </p>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -81,24 +90,25 @@ export default function VisionMissionPage() {
             description="Planned and evolving initiatives that expand our core ecosystem into comprehensive talent infrastructure across India."
           />
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {futureInitiatives.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-lg border border-[#E2E8F0] bg-white p-6"
-              >
-                <span className="inline-block rounded bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#3558F7]">
-                  {item.tag}
-                </span>
-                <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  {item.description}
-                </p>
-              </div>
+              <StaggerItem key={item.title}>
+                <HoverLift className="h-full">
+                  <div className="h-full rounded-lg border border-[#E2E8F0] bg-white p-6 transition-colors hover:border-[#3558F7]/40">
+                    <span className="inline-block rounded bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#3558F7]">
+                      {item.tag}
+                    </span>
+                    <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                      {item.description}
+                    </p>
+                  </div>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           <div className="mt-12 text-center">
             <Link

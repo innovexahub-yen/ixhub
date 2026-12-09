@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Search } from "lucide-react";
 import {
   programsData,
@@ -10,6 +11,7 @@ import {
 import { ProgramCard } from "@/components/programs/ProgramCard";
 
 export function ProgramsExplorer() {
+  const prefersReduced = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<
     "All" | ProgramCategory
   >("All");
@@ -93,11 +95,29 @@ export function ProgramsExplorer() {
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredPrograms.map((program) => (
-            <ProgramCard key={program.id} program={program} />
-          ))}
-        </div>
+        <motion.div
+          layout={!prefersReduced}
+          className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredPrograms.map((program) => (
+              <motion.div
+                key={program.id}
+                layout={!prefersReduced}
+                initial={
+                  prefersReduced ? false : { opacity: 0, scale: 0.97, y: 10 }
+                }
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={
+                  prefersReduced ? undefined : { opacity: 0, scale: 0.97 }
+                }
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <ProgramCard program={program} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
     </div>
   );

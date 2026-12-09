@@ -11,7 +11,13 @@ import { siteConfig } from "@/config/site";
 import { companyStoryParagraphs } from "@/data/ecosystem";
 import { aboutPageData } from "@/data/audiences";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { HeroEntrance, Reveal } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  HoverLift,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "About Innovexa Hub",
@@ -113,7 +119,7 @@ export default function AboutPage() {
             description="Instead of treating training, internships, and hiring as isolated products, Innovexa Hub links all three stakeholders."
           />
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <StaggerGrid className="mt-12 grid gap-6 md:grid-cols-3">
             {[
               {
                 icon: Users,
@@ -136,34 +142,35 @@ export default function AboutPage() {
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={item.actor}
-                  className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-7 transition-all hover:border-[#3558F7]"
-                >
-                  <div>
-                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#EEF3FF] text-[#3558F7]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
+                <StaggerItem key={item.actor}>
+                  <HoverLift className="h-full">
+                    <div className="flex h-full flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-7 transition-all hover:border-[#3558F7]">
+                      <div>
+                        <div className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#EEF3FF] text-[#3558F7]">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <h3 className="font-display mt-4 text-xl font-bold text-[#192952]">
+                          {item.actor}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                          {item.role}
+                        </p>
+                      </div>
+                      <div className="mt-6">
+                        <Link
+                          href={item.href}
+                          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#3558F7] hover:underline"
+                        >
+                          <span>{item.cta}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
                     </div>
-                    <h3 className="font-display mt-4 text-xl font-bold text-[#192952]">
-                      {item.actor}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                      {item.role}
-                    </p>
-                  </div>
-                  <div className="mt-6">
-                    <Link
-                      href={item.href}
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[#3558F7] hover:underline"
-                    >
-                      <span>{item.cta}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </div>
+                  </HoverLift>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
@@ -175,7 +182,7 @@ export default function AboutPage() {
             description="Innovexa Hub is led by builders focused on practical skill development, campus partnerships, and career outcomes across Tamil Nadu, Karnataka, and India."
           />
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 initials: "S",
@@ -202,25 +209,26 @@ export default function AboutPage() {
                 focus: "Technical platform, learner workflows & systems delivery",
               },
             ].map((member) => (
-              <div
-                key={member.name}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#192952] font-display text-sm font-bold text-white">
-                  {member.initials}
-                </div>
-                <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
-                  {member.name}
-                </h3>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#3558F7]">
-                  {member.role}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#475569]">
-                  {member.focus}
-                </p>
-              </div>
+              <StaggerItem key={member.name}>
+                <HoverLift className="h-full">
+                  <div className="h-full rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6 transition-colors hover:border-[#3558F7]/40">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[#192952] font-display text-sm font-bold text-white">
+                      {member.initials}
+                    </div>
+                    <h3 className="font-display mt-4 text-lg font-bold text-[#192952]">
+                      {member.name}
+                    </h3>
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#3558F7]">
+                      {member.role}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+                      {member.focus}
+                    </p>
+                  </div>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
     </div>

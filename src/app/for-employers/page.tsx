@@ -4,7 +4,12 @@ import { employerAudienceData } from "@/data/audiences";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { EmployerHiringForm } from "@/components/forms/EmployerHiringForm";
-import { HeroEntrance } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "For Employers",
@@ -48,19 +53,18 @@ export default function ForEmployersPage() {
             eyebrow="Hiring Friction"
             title="Why Early-Career Hiring Needs Better Skill Signals"
           />
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-2">
             {employerAudienceData.challenges.map((challenge) => (
-              <div
-                key={challenge}
-                className="flex items-start gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-6"
-              >
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#3558F7]" />
-                <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
-                  {challenge}
-                </p>
-              </div>
+              <StaggerItem key={challenge}>
+                <div className="flex h-full items-start gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-6">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#3558F7]" />
+                  <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
+                    {challenge}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
@@ -71,34 +75,33 @@ export default function ForEmployersPage() {
             title="Talent Development & Recruitment Partnerships"
           />
 
-          <div className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {employerAudienceData.solutions.map((solution, idx) => (
-              <div
-                key={solution.title}
-                className="border-t border-[#E2E8F0] pt-5"
-              >
-                <span className="text-xs font-bold text-[#3558F7]">
-                  0{idx + 1}
-                </span>
-                <h3 className="font-display mt-1.5 text-lg font-bold text-[#192952]">
-                  {solution.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  {solution.description}
-                </p>
-              </div>
+              <StaggerItem key={solution.title}>
+                <div className="border-t border-[#E2E8F0] pt-5 transition-colors hover:border-[#3558F7]">
+                  <span className="text-xs font-bold text-[#3558F7]">
+                    0{idx + 1}
+                  </span>
+                  <h3 className="font-display mt-1.5 text-lg font-bold text-[#192952]">
+                    {solution.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    {solution.description}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
-          <div className="mt-10 flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-[#EEF3FF] p-5 text-xs leading-relaxed text-[#192952] sm:text-sm">
+          <Reveal className="mt-10 flex items-start gap-3 rounded-lg border border-[#E2E8F0] bg-[#EEF3FF] p-5 text-xs leading-relaxed text-[#192952] sm:text-sm">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#3558F7]" />
             <span>{employerAudienceData.transparencyNote}</span>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       <section id="employer-enquiry" className="bg-[#F7F9FC] py-16 sm:py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <Reveal className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Hiring & Workforce Enquiry"
             title="Find Your Next Talent"
@@ -108,7 +111,7 @@ export default function ForEmployersPage() {
           <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
             <EmployerHiringForm sourcePage="/for-employers" />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="bg-white py-16 sm:py-20">

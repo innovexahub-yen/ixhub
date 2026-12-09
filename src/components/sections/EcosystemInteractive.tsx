@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { ecosystemStages, learningProcessSteps } from "@/data/ecosystem";
+import { TabPanelMotion } from "@/components/motion/MotionPrimitives";
 
 const stageIcons = [BookOpen, Briefcase, Rocket];
 
@@ -32,18 +33,26 @@ export function EcosystemInteractive() {
           const Icon = stageIcons[idx];
           const active = idx === activeIdx;
           return (
-            <button
+              <button
               key={stage.key}
               type="button"
               role="tab"
               aria-selected={active}
               onClick={() => setActiveIdx(idx)}
-              className={`flex w-full items-start gap-4 border-l-4 p-6 text-left transition-colors ${
+              className={`relative flex w-full items-start gap-4 p-6 text-left transition-colors ${
                 active
-                  ? "border-l-[#3558F7] bg-white/10 text-white"
-                  : "border-l-transparent text-slate-300 hover:bg-white/5 hover:text-white"
+                  ? "bg-white/10 text-white"
+                  : "text-slate-300 hover:bg-white/5 hover:text-white"
               }`}
             >
+              {active && !prefersReduced && (
+                <motion.div
+                  layoutId="ecosystem-active-rail"
+                  transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                  className="absolute inset-y-0 left-0 w-1 bg-[#3558F7]"
+                  aria-hidden="true"
+                />
+              )}
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${
                   active
@@ -70,11 +79,8 @@ export function EcosystemInteractive() {
       </div>
 
       {/* Right Editorial Spotlight Pane */}
-      <motion.div
-        key={current.key}
-        initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
+      <TabPanelMotion
+        panelKey={current.key}
         className="flex flex-col justify-between rounded-lg border border-white/15 bg-[#111D3B] p-7 sm:p-10 lg:col-span-8"
       >
         <div>
@@ -121,7 +127,7 @@ export function EcosystemInteractive() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-      </motion.div>
+      </TabPanelMotion>
     </div>
   );
 }

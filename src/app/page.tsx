@@ -26,6 +26,7 @@ import {
   HeroEntrance,
   StaggerGrid,
   StaggerItem,
+  HoverLift,
 } from "@/components/motion/MotionPrimitives";
 import {
   EcosystemInteractive,
@@ -428,7 +429,7 @@ export default function HomePage() {
           </Reveal>
 
           {/* Sample Proof-of-Work Artifacts */}
-          <div className="mt-10 grid gap-5 sm:grid-cols-3">
+          <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-3">
             {[
               {
                 tag: "GitHub Repository",
@@ -449,22 +450,23 @@ export default function HomePage() {
                   "Targeted resume positioning and practice rounds tailored to entry-level engineering and data roles.",
               },
             ].map((card) => (
-              <div
-                key={card.title}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6"
-              >
-                <span className="inline-block rounded bg-white px-2.5 py-1 text-[11px] font-bold text-[#3558F7] shadow-2xs">
-                  {card.tag}
-                </span>
-                <h3 className="font-display mt-3 text-base font-bold text-[#192952]">
-                  {card.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
-                  {card.detail}
-                </p>
-              </div>
+              <StaggerItem key={card.title}>
+                <HoverLift className="h-full">
+                  <div className="h-full rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6 transition-colors hover:border-[#3558F7]/40">
+                    <span className="inline-block rounded bg-white px-2.5 py-1 text-[11px] font-bold text-[#3558F7] shadow-2xs">
+                      {card.tag}
+                    </span>
+                    <h3 className="font-display mt-3 text-base font-bold text-[#192952]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                      {card.detail}
+                    </p>
+                  </div>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           <StaggerGrid className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {mentorshipPillars.map((pillar, idx) => (

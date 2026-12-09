@@ -11,7 +11,13 @@ import {
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { StudentEnquiriesTabs } from "@/components/forms/StudentEnquiriesTabs";
-import { HeroEntrance } from "@/components/motion/MotionPrimitives";
+import {
+  HeroEntrance,
+  HoverLift,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "For Students",
@@ -65,7 +71,7 @@ export default async function ForStudentsPage({
       <section className="bg-[#F7F9FC] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-2">
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-8">
+            <Reveal className="rounded-lg border border-[#E2E8F0] bg-white p-8">
               <h2 className="font-display text-2xl font-bold text-[#192952]">
                 Common Career Challenges Students Face
               </h2>
@@ -77,9 +83,12 @@ export default async function ForStudentsPage({
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
 
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-8">
+            <Reveal
+              delay={0.08}
+              className="rounded-lg border border-[#E2E8F0] bg-white p-8"
+            >
               <h2 className="font-display text-2xl font-bold text-[#192952]">
                 Who Innovexa Hub Supports
               </h2>
@@ -91,7 +100,7 @@ export default async function ForStudentsPage({
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -104,40 +113,43 @@ export default async function ForStudentsPage({
             description="Every stage prepares you for the next — combining technical mastery, practical proof-of-work, mentorship, and employer access."
           />
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <StaggerGrid className="mt-10 grid gap-6 md:grid-cols-3">
             {ecosystemStages.map((stage) => (
-              <div
-                key={stage.key}
-                className="rounded-lg border border-[#E2E8F0] bg-[#EEF3FF]/60 p-6"
-              >
-                <div className="text-xs font-bold tracking-wider uppercase text-[#3558F7]">
-                  Stage {stage.step} · {stage.label}
-                </div>
-                <h3 className="font-display mt-2 text-lg font-bold text-[#192952]">
-                  {stage.headline}
-                </h3>
-                <p className="mt-2 text-sm text-[#475569]">
-                  {stage.description}
-                </p>
-              </div>
+              <StaggerItem key={stage.key}>
+                <HoverLift className="h-full">
+                  <div className="h-full rounded-lg border border-[#E2E8F0] bg-[#EEF3FF]/60 p-6">
+                    <div className="text-xs font-bold tracking-wider uppercase text-[#3558F7]">
+                      Stage {stage.step} · {stage.label}
+                    </div>
+                    <h3 className="font-display mt-2 text-lg font-bold text-[#192952]">
+                      {stage.headline}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#475569]">
+                      {stage.description}
+                    </p>
+                  </div>
+                </HoverLift>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
-          <div className="mt-14 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid className="mt-14 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {studentAudienceData.offerings.map((item, idx) => (
-              <div key={item.title} className="border-t border-[#E2E8F0] pt-5">
-                <span className="text-xs font-bold text-[#3558F7]">
-                  0{idx + 1}
-                </span>
-                <h3 className="font-display mt-1.5 text-base font-bold text-[#192952]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  {item.description}
-                </p>
-              </div>
+              <StaggerItem key={item.title}>
+                <div className="border-t border-[#E2E8F0] pt-5 transition-colors hover:border-[#3558F7]">
+                  <span className="text-xs font-bold text-[#3558F7]">
+                    0{idx + 1}
+                  </span>
+                  <h3 className="font-display mt-1.5 text-base font-bold text-[#192952]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    {item.description}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           <div className="mt-12 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] p-6 sm:flex sm:items-center sm:justify-between">
             <div>

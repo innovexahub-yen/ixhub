@@ -7,6 +7,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { programsData } from "@/data/programs";
 import { trackEvent } from "@/components/analytics/AnalyticsTracker";
 import { CourseArtwork } from "@/components/programs/CourseArtwork";
+import { TabPanelMotion } from "@/components/motion/MotionPrimitives";
 
 /**
  * Scaler-inspired 2-column Track Browser:
@@ -35,12 +36,20 @@ export function HomepageCoursesGrid() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveIndex(idx)}
-              className={`flex w-full items-center justify-between gap-3 border-l-4 px-5 py-4 text-left transition-colors ${
+              className={`relative flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors ${
                 active
-                  ? "border-l-[#3558F7] bg-[#F7F9FC] text-[#192952]"
-                  : "border-l-transparent bg-white text-[#475569] hover:bg-[#F7F9FC] hover:text-[#192952]"
+                  ? "bg-[#F7F9FC] text-[#192952]"
+                  : "bg-white text-[#475569] hover:bg-[#F7F9FC] hover:text-[#192952]"
               }`}
             >
+              {active && !prefersReduced && (
+                <motion.div
+                  layoutId="course-track-rail"
+                  transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                  className="absolute inset-y-0 left-0 w-1 bg-[#3558F7]"
+                  aria-hidden="true"
+                />
+              )}
               <div>
                 <div className="text-[11px] font-bold tracking-wider uppercase text-[#3558F7]">
                   {program.category}
@@ -61,11 +70,8 @@ export function HomepageCoursesGrid() {
       </div>
 
       {/* Right Spotlight Panel */}
-      <motion.div
-        key={selected.id}
-        initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.24 }}
+      <TabPanelMotion
+        panelKey={selected.id}
         className="overflow-hidden rounded-lg border border-[#192952] bg-[#192952] text-white lg:col-span-8"
       >
         <div className="grid h-full lg:grid-cols-12">
@@ -146,7 +152,7 @@ export function HomepageCoursesGrid() {
             </div>
           </div>
         </div>
-      </motion.div>
+      </TabPanelMotion>
     </div>
   );
 }
