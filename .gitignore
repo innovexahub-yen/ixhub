@@ -47,6 +47,9 @@ yarn-error.log*
 /mobile/dist
 *.apk
 *.aab
+*.jks
+*.keystore
+keystore.properties
 **/google-services.json
 *firebase-adminsdk*.json
 firebase-service-account*.json

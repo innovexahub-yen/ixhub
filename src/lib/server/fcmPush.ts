@@ -151,6 +151,7 @@ export async function sendFcmWorkspacePush(params: {
 }): Promise<{
   sentCount: number;
   failedCount: number;
+  unregisteredTokens: string[];
   skipped: boolean;
   lastError?: string;
 }> {
@@ -163,6 +164,7 @@ export async function sendFcmWorkspacePush(params: {
     return {
       sentCount: 0,
       failedCount: 0,
+      unregisteredTokens: [],
       skipped: true,
       lastError: !cfg
         ? "Firebase server env vars missing on server."
@@ -178,6 +180,7 @@ export async function sendFcmWorkspacePush(params: {
     return {
       sentCount: 0,
       failedCount: uniqueTokens.length,
+      unregisteredTokens: [],
       skipped: false,
       lastError: err instanceof Error ? err.message : "Firebase OAuth failed",
     };
@@ -186,7 +189,7 @@ export async function sendFcmWorkspacePush(params: {
   const channelCfg = CHANNEL_MAP[params.soundKind];
   const endpoint = `https://fcm.googleapis.com/v1/projects/${cfg.projectId}/messages:send`;
 
-  const results = await Promise.allSettled(
+  const results = await Promise.all(
     uniqueTokens.map(async (deviceToken) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
@@ -224,9 +227,25 @@ export async function sendFcmWorkspacePush(params: {
         });
         if (!res.ok) {
           const errBody = await res.text().catch(() => "");
-          throw new Error(`FCM ${res.status}: ${errBody.slice(0, 140)}`);
+          const isUnregistered =
+            res.status === 404 ||
+            errBody.includes("UNREGISTERED") ||
+            errBody.includes("Requested entity was not found");
+          return {
+            ok: false as const,
+            deviceToken,
+            isUnregistered,
+            error: `FCM ${res.status}: ${errBody.slice(0, 140)}`,
+          };
         }
-        return true;
+        return { ok: true as const, deviceToken };
+      } catch (err) {
+        return {
+          ok: false as const,
+          deviceToken,
+          isUnregistered: false,
+          error: err instanceof Error ? err.message : String(err),
+        };
       } finally {
         clearTimeout(timer);
       }
@@ -236,14 +255,24 @@ export async function sendFcmWorkspacePush(params: {
   let sentCount = 0;
   let failedCount = 0;
   let lastError: string | undefined;
+  const unregisteredTokens: string[] = [];
   for (const r of results) {
-    if (r.status === "fulfilled") sentCount += 1;
-    else {
+    if (r.ok) {
+      sentCount += 1;
+    } else {
       failedCount += 1;
-      lastError =
-        r.reason instanceof Error ? r.reason.message : String(r.reason);
+      lastError = r.error;
+      if (r.isUnregistered) {
+        unregisteredTokens.push(r.deviceToken);
+      }
     }
   }
 
-  return { sentCount, failedCount, skipped: false, lastError };
+  return {
+    sentCount,
+    failedCount,
+    unregisteredTokens,
+    skipped: false,
+    lastError,
+  };
 }

@@ -375,6 +375,20 @@ export const pushTokenSchema = z.object({
   deviceName: z.string().trim().max(120).optional().default(""),
 });
 
+export const crmWalkinSchema = z.object({
+  enquiryType: z
+    .enum(["student", "internship", "college", "employer", "general"])
+    .default("student"),
+  primaryName: z.string().trim().min(2, "Contact name is required").max(120),
+  phone: z.string().trim().min(7, "Valid phone number is required").max(24),
+  email: z.string().trim().max(140).optional().default(""),
+  organization: z.string().trim().max(180).optional().default(""),
+  programOrTopic: z.string().trim().max(180).optional().default(""),
+  status: z.enum(CRM_STATUSES).default("New"),
+  followUpDate: z.string().trim().max(40).optional().default(""),
+  callNotes: z.string().trim().max(2000).optional().default(""),
+});
+
 export type SspOnboardingInput = z.infer<typeof sspOnboardingSchema>;
 export type SspUpdateInput = z.infer<typeof sspUpdateSchema>;
 export type TaskSubtaskInput = z.infer<typeof taskSubtaskSchema>;
@@ -387,3 +401,4 @@ export type CohortPlacementInput = z.infer<typeof cohortPlacementSchema>;
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
 export type TeamAnnouncementInput = z.infer<typeof teamAnnouncementSchema>;
 export type PushTokenInput = z.infer<typeof pushTokenSchema>;
+export type CrmWalkinInput = z.infer<typeof crmWalkinSchema>;

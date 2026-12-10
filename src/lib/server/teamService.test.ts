@@ -13,6 +13,8 @@ import {
   upsertTeamAnnouncement,
   upsertTeamMember,
   upsertTeamTask,
+  upsertPushToken,
+  prunePushTokens,
   verifySheetTeamMember,
 } from "./teamService.ts";
 
@@ -298,6 +300,13 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
       );
       const wsAfterAnn = await fetchTeamWorkspace();
       assert.equal(wsAfterAnn.announcements.length, 1);
+
+      await upsertPushToken(
+        { token: "fcm-test-token-1234567890-abcdef", platform: "android", deviceName: "pixel" },
+        "jaiakash@ixhub.in",
+        "Admin"
+      );
+      await prunePushTokens(["fcm-test-token-1234567890-abcdef"]);
     } finally {
       process.env.GOOGLE_APPS_SCRIPT_URL = prevAppsUrl;
       if (backup !== null) {

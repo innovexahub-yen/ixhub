@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getAppsScriptConfig } from "./appsScript.ts";
+import { getAppsScriptConfig, submitToAppsScript } from "./appsScript.ts";
 import {
   getFirebaseMessagingConfig,
   sendFcmWorkspacePush,
@@ -9,11 +9,13 @@ import {
   type PushTargetTab,
 } from "./fcmPush.ts";
 import { hashPasscode, verifyPasscodeHash } from "./teamAuth.ts";
+import type { ValidatedEnquiry } from "../validation/enquiries.ts";
 import type {
   AnnouncementCategory,
   CohortPlacementInput,
   CrmFollowupInput,
   CrmStatus,
+  CrmWalkinInput,
   DailyStandupInput,
   PartnerCategory,
   PartnershipInput,
@@ -1573,6 +1575,36 @@ export async function listServerPushTokens(): Promise<string[]> {
   return [];
 }
 
+export async function prunePushTokens(deadTokens: string[]): Promise<void> {
+  const unique = Array.from(new Set(deadTokens.map((t) => t.trim()).filter(Boolean)));
+  if (unique.length === 0) return;
+  try {
+    const config = getAppsScriptConfig();
+    if (config) {
+      await Promise.allSettled(
+        unique.map((token) =>
+          callAppsScript("teamDelete", {
+            module: "pushTokens",
+            recordId: token,
+          })
+        )
+      );
+      return;
+    }
+
+    if (canUseLocalFallback()) {
+      const store = await readLocalStore();
+      const deadSet = new Set(unique);
+      store.pushTokens = (store.pushTokens || []).filter(
+        (t) => !deadSet.has(t.token.trim())
+      );
+      await writeLocalStore(store);
+    }
+  } catch (err) {
+    console.warn("[pushTokens] prune failed:", err);
+  }
+}
+
 export async function notifyWorkspacePush(params: {
   title: string;
   body: string;
@@ -1584,7 +1616,7 @@ export async function notifyWorkspacePush(params: {
     if (!getFirebaseMessagingConfig()) return;
     const tokens = await listServerPushTokens();
     if (tokens.length === 0) return;
-    await sendFcmWorkspacePush({
+    const res = await sendFcmWorkspacePush({
       tokens,
       title: params.title,
       body: params.body,
@@ -1592,6 +1624,9 @@ export async function notifyWorkspacePush(params: {
       targetTab: params.targetTab,
       refId: params.refId,
     });
+    if (res.unregisteredTokens.length > 0) {
+      await prunePushTokens(res.unregisteredTokens);
+    }
   } catch (err) {
     console.warn("[push] notifyWorkspacePush skipped:", err);
   }
@@ -1633,6 +1668,9 @@ export async function sendDiagnosticTaskPush(actorName: string): Promise<{
     targetTab: "tasks",
     refId: "TEST-TASK",
   });
+  if (res.unregisteredTokens.length > 0) {
+    await prunePushTokens(res.unregisteredTokens);
+  }
 
   return {
     firebaseConfigured,
@@ -1641,6 +1679,182 @@ export async function sendDiagnosticTaskPush(actorName: string): Promise<{
     failedCount: res.failedCount,
     error: res.lastError,
   };
+}
+
+function buildWalkinValidatedEnquiry(
+  input: CrmWalkinInput,
+  actorName: string
+): ValidatedEnquiry {
+  const email = input.email.trim() || "walkin@ixhub.in";
+  const noteText =
+    input.callNotes.trim() || `Walk-in / direct lead added by ${actorName}`;
+  const topic = input.programOrTopic.trim() || "Skill-to-Salary Program";
+
+  if (input.enquiryType === "internship") {
+    return {
+      enquiryType: "internship",
+      fullName: input.primaryName,
+      email,
+      phone: input.phone,
+      college: input.organization || "Walk-in / Direct",
+      qualification: "Student / Graduate",
+      skillDomain: topic,
+      internshipInterest: "Open to Both Pathways",
+      ageGroup: "adult_18_plus",
+      guardianName: "",
+      guardianContact: "",
+      guardianConsent: false,
+      portfolioUrl: "",
+      message: `${topic} — ${noteText}`,
+      sourcePage: "/team-mobile",
+      consent: true,
+      honeypot: "",
+    };
+  }
+  if (input.enquiryType === "college") {
+    return {
+      enquiryType: "college",
+      institutionName: input.organization || input.primaryName,
+      contactPerson: input.primaryName,
+      designation: "Placement / Academic Contact",
+      email,
+      phone: input.phone,
+      institutionLocation: "India",
+      partnershipRequirements: [topic],
+      message: noteText,
+      sourcePage: "/team-mobile",
+      consent: true,
+      honeypot: "",
+    };
+  }
+  if (input.enquiryType === "employer") {
+    return {
+      enquiryType: "employer",
+      companyName: input.organization || input.primaryName,
+      contactPerson: input.primaryName,
+      email,
+      phone: input.phone,
+      hiringRequirements: topic,
+      skillsOrRoles: topic,
+      numberOfPositions: "",
+      message: noteText,
+      sourcePage: "/team-mobile",
+      consent: true,
+      honeypot: "",
+    };
+  }
+  if (input.enquiryType === "general") {
+    return {
+      enquiryType: "general",
+      fullName: input.primaryName,
+      email,
+      phone: input.phone,
+      audienceRole: "Other",
+      message: `${topic}${input.organization ? ` (${input.organization})` : ""} — ${noteText}`,
+      sourcePage: "/team-mobile",
+      consent: true,
+      honeypot: "",
+    };
+  }
+  return {
+    enquiryType: "student",
+    fullName: input.primaryName,
+    email,
+    phone: input.phone,
+    organization: input.organization || "Walk-in / Direct",
+    qualification: "Student / Job Seeker",
+    areaOfInterest: topic,
+    programInterested: topic,
+    ageGroup: "adult_18_plus",
+    guardianName: "",
+    guardianContact: "",
+    guardianConsent: false,
+    portfolioUrl: "",
+    message: noteText,
+    sourcePage: "/team-mobile",
+    consent: true,
+    honeypot: "",
+  };
+}
+
+export async function createWalkinCrmEnquiry(
+  input: CrmWalkinInput,
+  actorName: string
+): Promise<{
+  referenceId: string;
+  updatedAt: string;
+  enquiry: EnquiryCrmRecord;
+}> {
+  const referenceId = `IXH-WLK-${new Date()
+    .toISOString()
+    .slice(0, 10)
+    .replace(/-/g, "")}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+  const timestampIso = new Date().toISOString();
+  const validated = buildWalkinValidatedEnquiry(input, actorName);
+  const config = getAppsScriptConfig();
+
+  if (config) {
+    await submitToAppsScript({
+      referenceId,
+      timestampIso,
+      enquiry: validated,
+      resumeReference: "",
+    });
+  } else {
+    if (!canUseLocalFallback()) {
+      throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+    }
+    await fs.mkdir(path.dirname(LOCAL_ENQUIRIES_FILE), {
+      recursive: true,
+      mode: 0o700,
+    });
+    await fs.appendFile(
+      LOCAL_ENQUIRIES_FILE,
+      `${JSON.stringify({
+        referenceId,
+        timestampIso,
+        enquiryType: validated.enquiryType,
+        resumeReference: "",
+        sourcePage: "/team-mobile",
+        enquiry: validated,
+      })}\n`,
+      { mode: 0o600 }
+    );
+  }
+
+  const followupRes = await upsertCrmFollowup(
+    {
+      referenceId,
+      enquiryType: input.enquiryType,
+      status: input.status,
+      assignedTo: actorName,
+      followUpDate: input.followUpDate || "",
+      callNotes: input.callNotes || `Walk-in lead added by ${actorName}`,
+    },
+    actorName
+  );
+
+  const enquiry: EnquiryCrmRecord = {
+    referenceId,
+    enquiryType: input.enquiryType,
+    timestamp: timestampIso,
+    primaryName: input.primaryName,
+    organization: input.organization || "Walk-in / Direct",
+    email: input.email || "",
+    phone: input.phone,
+    summary: input.programOrTopic || input.callNotes || "Walk-in Lead",
+    sourcePage: "/team-mobile",
+    resumeRef: "",
+    rawFields: {},
+    status: input.status,
+    assignedTo: actorName,
+    followUpDate: input.followUpDate || "",
+    callNotes: input.callNotes || `Walk-in lead added by ${actorName}`,
+    updatedBy: actorName,
+    updatedAt: followupRes.updatedAt,
+  };
+
+  return { referenceId, updatedAt: followupRes.updatedAt, enquiry };
 }
 
 export async function fetchTeamDriveMedia(fileIdOrUrl: string): Promise<{
