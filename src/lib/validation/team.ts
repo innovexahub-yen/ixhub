@@ -369,6 +369,12 @@ export const teamAnnouncementSchema = z.object({
   pinned: z.boolean().optional().default(false),
 });
 
+export const pushTokenSchema = z.object({
+  token: z.string().trim().min(20, "Invalid device token").max(512),
+  platform: z.enum(["android", "ios", "web"]).default("android"),
+  deviceName: z.string().trim().max(120).optional().default(""),
+});
+
 export type SspOnboardingInput = z.infer<typeof sspOnboardingSchema>;
 export type SspUpdateInput = z.infer<typeof sspUpdateSchema>;
 export type TaskSubtaskInput = z.infer<typeof taskSubtaskSchema>;
@@ -380,3 +386,4 @@ export type PartnershipInput = z.infer<typeof partnershipSchema>;
 export type CohortPlacementInput = z.infer<typeof cohortPlacementSchema>;
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
 export type TeamAnnouncementInput = z.infer<typeof teamAnnouncementSchema>;
+export type PushTokenInput = z.infer<typeof pushTokenSchema>;

@@ -286,6 +286,18 @@ var TEAM_TABLE_SCHEMAS = {
       "Created At",
     ],
   },
+  pushTokens: {
+    tabName: "Push Tokens",
+    idColumn: 1, // Token
+    headers: [
+      "Token",
+      "Member Name",
+      "Role",
+      "Platform",
+      "Device Name",
+      "Updated At",
+    ],
+  },
 };
 
 function onOpen() {
@@ -448,6 +460,17 @@ function doPost(e) {
     }
     if (action === "teamGetMedia") {
       return handleTeamGetMedia_(payload);
+    }
+    if (action === "teamGetPushTokens") {
+      return jsonResponse_({
+        ok: true,
+        tokens: readSheetRows_(
+          SpreadsheetApp.getActiveSpreadsheet(),
+          TEAM_TABLE_SCHEMAS.pushTokens.tabName,
+          TEAM_TABLE_SCHEMAS.pushTokens.headers,
+          300
+        ),
+      });
     }
 
     // Mutating actions acquire the script write lock

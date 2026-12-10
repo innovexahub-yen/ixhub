@@ -9,6 +9,41 @@ import { storePrivateResume } from "@/lib/server/resumeStorage";
 import { appendEnquiryToGoogleSheet } from "@/lib/server/googleSheets";
 import { submitToAppsScript } from "@/lib/server/appsScript";
 import { dispatchEnquiryEmails } from "@/lib/server/emailProvider";
+import { notifyWorkspacePush } from "@/lib/server/teamService";
+
+function describeEnquiryForPush(enquiry: ValidatedEnquiry): {
+  name: string;
+  detail: string;
+} {
+  if (enquiry.enquiryType === "student") {
+    return {
+      name: enquiry.fullName,
+      detail: `${enquiry.programInterested} · ${enquiry.phone}`,
+    };
+  }
+  if (enquiry.enquiryType === "internship") {
+    return {
+      name: enquiry.fullName,
+      detail: `${enquiry.internshipInterest} · ${enquiry.phone}`,
+    };
+  }
+  if (enquiry.enquiryType === "college") {
+    return {
+      name: enquiry.institutionName,
+      detail: `${enquiry.contactPerson} · ${enquiry.phone}`,
+    };
+  }
+  if (enquiry.enquiryType === "employer") {
+    return {
+      name: enquiry.companyName,
+      detail: `${enquiry.contactPerson} · ${enquiry.phone}`,
+    };
+  }
+  return {
+    name: enquiry.fullName,
+    detail: `${enquiry.audienceRole} · ${enquiry.phone}`,
+  };
+}
 
 export interface SubmissionOutcome {
   ok: true;
@@ -112,6 +147,15 @@ export async function processEnquirySubmission(params: {
       resumeReference,
     });
 
+    const pushMeta = describeEnquiryForPush(enquiry);
+    await notifyWorkspacePush({
+      title: `New Enquiry: ${pushMeta.name}`,
+      body: `${enquiry.enquiryType.toUpperCase()} · ${pushMeta.detail}`,
+      soundKind: "crm",
+      targetTab: "crm",
+      refId: referenceId,
+    });
+
     return {
       ok: true,
       referenceId,
@@ -179,6 +223,15 @@ export async function processEnquirySubmission(params: {
       };
     }
   }
+
+  const pushMeta = describeEnquiryForPush(enquiry);
+  await notifyWorkspacePush({
+    title: `New Enquiry: ${pushMeta.name}`,
+    body: `${enquiry.enquiryType.toUpperCase()} · ${pushMeta.detail}`,
+    soundKind: "crm",
+    targetTab: "crm",
+    refId: referenceId,
+  });
 
   return {
     ok: true,

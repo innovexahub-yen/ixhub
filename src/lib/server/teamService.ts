@@ -2,6 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getAppsScriptConfig } from "./appsScript.ts";
+import {
+  getFirebaseMessagingConfig,
+  sendFcmWorkspacePush,
+  type PushSoundKind,
+  type PushTargetTab,
+} from "./fcmPush.ts";
 import { hashPasscode, verifyPasscodeHash } from "./teamAuth.ts";
 import type {
   AnnouncementCategory,
@@ -13,6 +19,7 @@ import type {
   PartnershipInput,
   PartnerStage,
   PlacementOutcome,
+  PushTokenInput,
   SspChecklistState,
   SspOnboardingInput,
   SspUpdateInput,
@@ -231,6 +238,15 @@ const LOCAL_ENQUIRIES_FILE = path.join(
   "submissions.ndjson"
 );
 
+interface PushTokenRecord {
+  token: string;
+  memberName: string;
+  role: TeamRole;
+  platform: "android" | "ios" | "web";
+  deviceName: string;
+  updatedAt: string;
+}
+
 interface LocalDevStore {
   crmFollowups: Array<{
     referenceId: string;
@@ -249,6 +265,7 @@ interface LocalDevStore {
   placements: PlacementRecord[];
   members: Array<TeamMemberRecord & { passcode: string }>;
   announcements: TeamAnnouncementRecord[];
+  pushTokens?: PushTokenRecord[];
 }
 
 const EMPTY_LOCAL_STORE: LocalDevStore = {
@@ -260,6 +277,7 @@ const EMPTY_LOCAL_STORE: LocalDevStore = {
   placements: [],
   members: [],
   announcements: [],
+  pushTokens: [],
 };
 
 function canUseLocalFallback(): boolean {
@@ -282,6 +300,7 @@ async function readLocalStore(): Promise<LocalDevStore> {
       placements: Array.isArray(parsed.placements) ? parsed.placements : [],
       members: Array.isArray(parsed.members) ? parsed.members : [],
       announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
+      pushTokens: Array.isArray(parsed.pushTokens) ? parsed.pushTokens : [],
     };
   } catch {
     return structuredClone(EMPTY_LOCAL_STORE);
@@ -809,6 +828,13 @@ export async function createSspOnboarding(
       checklist: { ...DEFAULT_SSP_CHECKLIST },
     };
 
+    await notifyWorkspacePush({
+      title: `New SSP Admission: ${record.fullName}`,
+      body: `${record.sspTrack} · Paid ₹${record.amountPaid || "0"} (by ${actorName})`,
+      soundKind: "update",
+      targetTab: "ssp",
+      refId: referenceId,
+    });
     return { referenceId, storageMode: "apps_script", record };
   }
 
@@ -899,6 +925,13 @@ export async function updateSspRecord(
       module: "ssp",
       fields,
     });
+    await notifyWorkspacePush({
+      title: `SSP Updated: ${input.referenceId}`,
+      body: `Updated by ${actorName}${input.amountPaid ? ` · Paid ₹${input.amountPaid}` : ""}`,
+      soundKind: "update",
+      targetTab: "ssp",
+      refId: input.referenceId,
+    });
     return {
       referenceId: input.referenceId,
       updatedAt,
@@ -979,6 +1012,13 @@ export async function upsertCrmFollowup(
         "Updated At": updatedAt,
       },
       row,
+    });
+    await notifyWorkspacePush({
+      title: `CRM Lead Updated (${input.status})`,
+      body: `${input.referenceId}${input.assignedTo ? ` · Owner: ${input.assignedTo}` : ""} · by ${actorName}`,
+      soundKind: "crm",
+      targetTab: "crm",
+      refId: input.referenceId,
     });
     return { updatedAt };
   }
@@ -1065,6 +1105,13 @@ export async function upsertTeamTask(
       },
       row,
     });
+    await notifyWorkspacePush({
+      title: isNew ? `New Task: ${record.title}` : `Task Updated: ${record.title}`,
+      body: `${record.status} · ${record.priority} · ${record.assignee} (by ${actorName})`,
+      soundKind: "task",
+      targetTab: "tasks",
+      refId: record.taskId,
+    });
     return record;
   }
 
@@ -1131,6 +1178,13 @@ export async function upsertDailyStandup(
         "Submitted At": record.submittedAt,
       },
       row,
+    });
+    await notifyWorkspacePush({
+      title: `Standup Logged: ${record.memberName}`,
+      body: record.today.slice(0, 90),
+      soundKind: "update",
+      targetTab: "tasks",
+      refId: record.standupId,
     });
     return record;
   }
@@ -1204,6 +1258,13 @@ export async function upsertPartnership(
         "Updated At": record.updatedAt,
       },
       row,
+    });
+    await notifyWorkspacePush({
+      title: `Partner Update: ${record.organizationName}`,
+      body: `${record.category} · Stage: ${record.stage} (by ${actorName})`,
+      soundKind: "update",
+      targetTab: "partners",
+      refId: record.partnerId,
     });
     return record;
   }
@@ -1280,6 +1341,13 @@ export async function upsertCohortPlacement(
         "Updated At": record.updatedAt,
       },
       row,
+    });
+    await notifyWorkspacePush({
+      title: `Cohort Update: ${record.studentName}`,
+      body: `${record.outcome} · Attendance ${record.attendancePct}% · Progress ${record.progressPct}%`,
+      soundKind: "update",
+      targetTab: "cohort",
+      refId: record.recordId,
     });
     return record;
   }
@@ -1396,6 +1464,13 @@ export async function upsertTeamAnnouncement(
       },
       row,
     });
+    await notifyWorkspacePush({
+      title: `Broadcast: ${record.title}`,
+      body: `${actorName}: ${record.message.slice(0, 90)}`,
+      soundKind: "update",
+      targetTab: "broadcasts",
+      refId: record.announcementId,
+    });
     return record;
   }
 
@@ -1410,7 +1485,116 @@ export async function upsertTeamAnnouncement(
   if (idx >= 0) store.announcements[idx] = record;
   else store.announcements.unshift(record);
   await writeLocalStore(store);
+  await notifyWorkspacePush({
+    title: `Broadcast: ${record.title}`,
+    body: `${actorName}: ${record.message.slice(0, 90)}`,
+    soundKind: "update",
+    targetTab: "broadcasts",
+    refId: record.announcementId,
+  });
   return record;
+}
+
+export async function upsertPushToken(
+  input: PushTokenInput,
+  actorName: string,
+  actorRole: TeamRole
+): Promise<PushTokenRecord> {
+  const updatedAt = new Date().toISOString();
+  const record: PushTokenRecord = {
+    token: input.token.trim(),
+    memberName: actorName,
+    role: actorRole,
+    platform: input.platform,
+    deviceName: input.deviceName || "",
+    updatedAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    const row = [
+      record.token,
+      record.memberName,
+      record.role,
+      record.platform,
+      record.deviceName,
+      record.updatedAt,
+    ];
+    await callAppsScript("teamUpsert", {
+      module: "pushTokens",
+      fields: {
+        Token: record.token,
+        "Member Name": record.memberName,
+        Role: record.role,
+        Platform: record.platform,
+        "Device Name": record.deviceName,
+        "Updated At": record.updatedAt,
+      },
+      row,
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const tokens = store.pushTokens || [];
+  const idx = tokens.findIndex((t) => t.token === record.token);
+  if (idx >= 0) tokens[idx] = record;
+  else tokens.unshift(record);
+  store.pushTokens = tokens;
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function listServerPushTokens(): Promise<string[]> {
+  try {
+    const config = getAppsScriptConfig();
+    if (config) {
+      const res = await callAppsScript<{
+        tokens?: Array<Record<string, string>>;
+      }>("teamGetPushTokens", {});
+      return (res.tokens || [])
+        .map((r) => String(r["Token"] || "").trim())
+        .filter(Boolean);
+    }
+
+    if (canUseLocalFallback()) {
+      const store = await readLocalStore();
+      return (store.pushTokens || [])
+        .map((t) => t.token.trim())
+        .filter(Boolean);
+    }
+  } catch (err) {
+    console.warn("[pushTokens] fetch failed:", err);
+  }
+  return [];
+}
+
+export async function notifyWorkspacePush(params: {
+  title: string;
+  body: string;
+  soundKind: PushSoundKind;
+  targetTab: PushTargetTab;
+  refId?: string;
+}): Promise<void> {
+  try {
+    if (!getFirebaseMessagingConfig()) return;
+    const tokens = await listServerPushTokens();
+    if (tokens.length === 0) return;
+    await sendFcmWorkspacePush({
+      tokens,
+      title: params.title,
+      body: params.body,
+      soundKind: params.soundKind,
+      targetTab: params.targetTab,
+      refId: params.refId,
+    });
+  } catch (err) {
+    console.warn("[push] notifyWorkspacePush skipped:", err);
+  }
 }
 
 export async function fetchTeamDriveMedia(fileIdOrUrl: string): Promise<{
