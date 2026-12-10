@@ -152,6 +152,7 @@ export async function sendFcmWorkspacePush(params: {
   sentCount: number;
   failedCount: number;
   skipped: boolean;
+  lastError?: string;
 }> {
   const cfg = getFirebaseMessagingConfig();
   const uniqueTokens = Array.from(
@@ -159,7 +160,14 @@ export async function sendFcmWorkspacePush(params: {
   );
 
   if (!cfg || uniqueTokens.length === 0) {
-    return { sentCount: 0, failedCount: 0, skipped: true };
+    return {
+      sentCount: 0,
+      failedCount: 0,
+      skipped: true,
+      lastError: !cfg
+        ? "Firebase server env vars missing on server."
+        : "No device push tokens registered yet.",
+    };
   }
 
   let accessToken: string;
@@ -167,7 +175,12 @@ export async function sendFcmWorkspacePush(params: {
     accessToken = await fetchGoogleFcmAccessToken(cfg);
   } catch (err) {
     console.warn("[fcmPush] OAuth token error:", err);
-    return { sentCount: 0, failedCount: uniqueTokens.length, skipped: false };
+    return {
+      sentCount: 0,
+      failedCount: uniqueTokens.length,
+      skipped: false,
+      lastError: err instanceof Error ? err.message : "Firebase OAuth failed",
+    };
   }
 
   const channelCfg = CHANNEL_MAP[params.soundKind];
@@ -210,7 +223,8 @@ export async function sendFcmWorkspacePush(params: {
           signal: controller.signal,
         });
         if (!res.ok) {
-          throw new Error(`FCM ${res.status}`);
+          const errBody = await res.text().catch(() => "");
+          throw new Error(`FCM ${res.status}: ${errBody.slice(0, 140)}`);
         }
         return true;
       } finally {
@@ -221,10 +235,15 @@ export async function sendFcmWorkspacePush(params: {
 
   let sentCount = 0;
   let failedCount = 0;
+  let lastError: string | undefined;
   for (const r of results) {
     if (r.status === "fulfilled") sentCount += 1;
-    else failedCount += 1;
+    else {
+      failedCount += 1;
+      lastError =
+        r.reason instanceof Error ? r.reason.message : String(r.reason);
+    }
   }
 
-  return { sentCount, failedCount, skipped: false };
+  return { sentCount, failedCount, skipped: false, lastError };
 }

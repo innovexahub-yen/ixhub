@@ -1597,6 +1597,52 @@ export async function notifyWorkspacePush(params: {
   }
 }
 
+export async function sendDiagnosticTaskPush(actorName: string): Promise<{
+  firebaseConfigured: boolean;
+  tokenCount: number;
+  sentCount: number;
+  failedCount: number;
+  error?: string;
+}> {
+  const firebaseConfigured = Boolean(getFirebaseMessagingConfig());
+  const tokens = await listServerPushTokens();
+  if (!firebaseConfigured) {
+    return {
+      firebaseConfigured: false,
+      tokenCount: tokens.length,
+      sentCount: 0,
+      failedCount: 0,
+      error: "Add FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL & FIREBASE_PRIVATE_KEY to Vercel Env.",
+    };
+  }
+  if (tokens.length === 0) {
+    return {
+      firebaseConfigured: true,
+      tokenCount: 0,
+      sentCount: 0,
+      failedCount: 0,
+      error: "No tokens found in Push Tokens sheet tab (redeploy Code.gs & tap Re-register).",
+    };
+  }
+
+  const res = await sendFcmWorkspacePush({
+    tokens,
+    title: "Task Push Test · Live",
+    body: `Triggered by ${actorName} — Firebase push + ixhub_task.wav working!`,
+    soundKind: "task",
+    targetTab: "tasks",
+    refId: "TEST-TASK",
+  });
+
+  return {
+    firebaseConfigured,
+    tokenCount: tokens.length,
+    sentCount: res.sentCount,
+    failedCount: res.failedCount,
+    error: res.lastError,
+  };
+}
+
 export async function fetchTeamDriveMedia(fileIdOrUrl: string): Promise<{
   fileId: string;
   fileName: string;
