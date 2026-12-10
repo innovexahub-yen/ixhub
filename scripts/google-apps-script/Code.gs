@@ -168,6 +168,9 @@ var TEAM_TABLE_SCHEMAS = {
       "Declaration Consent",
       "Terms & Refund Consent",
       "Onboarded By",
+      "Next Due Date",
+      "Onboarding Notes",
+      "Checklist JSON",
     ],
   },
   crm: {
@@ -197,6 +200,10 @@ var TEAM_TABLE_SCHEMAS = {
       "Status",
       "Created By",
       "Updated At",
+      "Linked Ref",
+      "Linked Label",
+      "Subtasks JSON",
+      "Activity Log",
     ],
   },
   standups: {
@@ -265,6 +272,20 @@ var TEAM_TABLE_SCHEMAS = {
       "Updated At",
     ],
   },
+  announcements: {
+    tabName: "Team Announcements",
+    idColumn: 1, // Announcement ID
+    headers: [
+      "Announcement ID",
+      "Category",
+      "Title",
+      "Message",
+      "Pinned",
+      "Author",
+      "Author Role",
+      "Created At",
+    ],
+  },
 };
 
 function onOpen() {
@@ -318,13 +339,28 @@ function ensureFormattedSheet_(ss, tabName, headers) {
   }
 
   var headerRange = sheet.getRange(1, 1, 1, headers.length);
-  var existingFirstRow = headerRange.getValues()[0];
+  var existingCols = Math.max(sheet.getLastColumn(), headers.length);
+  var existingFirstRow = sheet.getRange(1, 1, 1, existingCols).getValues()[0];
   var isEmptyHeader = existingFirstRow.every(function (cell) {
     return String(cell).trim() === "";
   });
 
   if (isEmptyHeader) {
     headerRange.setValues([headers]);
+  } else {
+    // Append any newly introduced schema headers cleanly without altering existing columns
+    var currentHeaders = existingFirstRow.map(function (c) {
+      return String(c || "").trim();
+    });
+    var nextCol = sheet.getLastColumn() || currentHeaders.filter(Boolean).length;
+    for (var h = 0; h < headers.length; h++) {
+      if (currentHeaders.indexOf(headers[h]) === -1) {
+        nextCol += 1;
+        sheet.getRange(1, nextCol).setValue(headers[h]);
+        currentHeaders.push(headers[h]);
+      }
+    }
+    headerRange = sheet.getRange(1, 1, 1, Math.max(headers.length, nextCol));
   }
 
   headerRange
@@ -594,6 +630,12 @@ function handleTeamBootstrap_(payload) {
         "Updated At": m["Updated At"],
       };
     }),
+    announcements: readSheetRows_(
+      ss,
+      TEAM_TABLE_SCHEMAS.announcements.tabName,
+      TEAM_TABLE_SCHEMAS.announcements.headers,
+      200
+    ),
   });
 }
 
@@ -777,6 +819,9 @@ function handleSspOnboard_(props, payload) {
     record.declarationConsent ? "Yes" : "No",
     record.termsRefundConsent ? "Yes" : "No",
     String(record.onboardedBy || ""),
+    String(record.nextDueDate || ""),
+    String(record.onboardingNotes || ""),
+    String(record.checklistJson || "{}"),
   ];
 
   sheet.appendRow(row);
@@ -798,7 +843,7 @@ function handleSspOnboard_(props, payload) {
 function handleTeamUpsert_(payload) {
   var moduleKey = String(payload.module || "").trim();
   var schema = TEAM_TABLE_SCHEMAS[moduleKey];
-  if (!schema || moduleKey === "ssp") {
+  if (!schema || (moduleKey === "ssp" && !(payload && payload.fields))) {
     return jsonResponse_({ ok: false, error: "Unsupported teamUpsert module" });
   }
 

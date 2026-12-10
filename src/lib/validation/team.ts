@@ -59,6 +59,39 @@ export const SSP_PAYMENT_MODES = [
   "Pending",
 ] as const;
 
+export const SSP_CHECKLIST_KEYS = [
+  "docsVerified",
+  "feeSettled",
+  "groupAdded",
+  "lmsSetup",
+  "kickoffDone",
+] as const;
+export type SspChecklistKey = (typeof SSP_CHECKLIST_KEYS)[number];
+export type SspChecklistState = Record<SspChecklistKey, boolean>;
+
+export const sspUpdateSchema = z.object({
+  referenceId: z.string().trim().min(4, "SSP Reference ID is required").max(80),
+  sspTrack: z.string().trim().min(2).max(140).optional(),
+  programFee: z.string().trim().max(40).optional(),
+  discountOrScholarship: z.string().trim().max(80).optional(),
+  amountPaid: z.string().trim().max(40).optional(),
+  paymentMode: z.enum(SSP_PAYMENT_MODES).optional(),
+  transactionRef: z.string().trim().max(100).optional(),
+  nextDueDate: z.string().trim().max(30).optional(),
+  counselorName: z.string().trim().max(100).optional(),
+  batchStartDate: z.string().trim().max(30).optional(),
+  onboardingNotes: z.string().trim().max(1500).optional(),
+  checklist: z
+    .object({
+      docsVerified: z.boolean().optional(),
+      feeSettled: z.boolean().optional(),
+      groupAdded: z.boolean().optional(),
+      lmsSetup: z.boolean().optional(),
+      kickoffDone: z.boolean().optional(),
+    })
+    .optional(),
+});
+
 export const SSP_GENDERS = [
   "Female",
   "Male",
@@ -247,6 +280,18 @@ export const crmFollowupSchema = z.object({
   callNotes: z.string().trim().max(1500).optional().default(""),
 });
 
+export const taskSubtaskSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  title: z.string().trim().min(1).max(160),
+  done: z.boolean(),
+});
+
+export const taskActivitySchema = z.object({
+  at: z.string().trim().max(60),
+  by: z.string().trim().max(80),
+  note: z.string().trim().max(400),
+});
+
 export const teamTaskSchema = z.object({
   taskId: z.string().trim().max(60).optional().default(""),
   title: z.string().trim().min(2, "Task title is required").max(160),
@@ -255,6 +300,11 @@ export const teamTaskSchema = z.object({
   priority: z.enum(TASK_PRIORITIES).default("Medium"),
   dueDate: z.string().trim().max(30).optional().default(""),
   status: z.enum(TASK_STATUSES).default("Todo"),
+  linkedRef: z.string().trim().max(80).optional().default(""),
+  linkedLabel: z.string().trim().max(160).optional().default(""),
+  subtasks: z.array(taskSubtaskSchema).max(20).optional().default([]),
+  activityNote: z.string().trim().max(400).optional().default(""),
+  activityLog: z.array(taskActivitySchema).max(50).optional().default([]),
 });
 
 export const dailyStandupSchema = z.object({
@@ -303,10 +353,30 @@ export const teamMemberSchema = z.object({
   active: z.boolean().default(true),
 });
 
+export const ANNOUNCEMENT_CATEGORIES = [
+  "Announcement",
+  "Broadcast",
+  "SOP / Update",
+  "Win",
+] as const;
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
+
+export const teamAnnouncementSchema = z.object({
+  announcementId: z.string().trim().max(60).optional().default(""),
+  category: z.enum(ANNOUNCEMENT_CATEGORIES).default("Announcement"),
+  title: z.string().trim().min(2, "Title is required").max(160),
+  message: z.string().trim().min(2, "Message is required").max(1500),
+  pinned: z.boolean().optional().default(false),
+});
+
 export type SspOnboardingInput = z.infer<typeof sspOnboardingSchema>;
+export type SspUpdateInput = z.infer<typeof sspUpdateSchema>;
+export type TaskSubtaskInput = z.infer<typeof taskSubtaskSchema>;
+export type TaskActivityInput = z.infer<typeof taskActivitySchema>;
 export type CrmFollowupInput = z.infer<typeof crmFollowupSchema>;
 export type TeamTaskInput = z.infer<typeof teamTaskSchema>;
 export type DailyStandupInput = z.infer<typeof dailyStandupSchema>;
 export type PartnershipInput = z.infer<typeof partnershipSchema>;
 export type CohortPlacementInput = z.infer<typeof cohortPlacementSchema>;
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
+export type TeamAnnouncementInput = z.infer<typeof teamAnnouncementSchema>;

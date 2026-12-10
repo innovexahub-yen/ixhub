@@ -4,6 +4,7 @@ import path from "node:path";
 import { getAppsScriptConfig } from "./appsScript.ts";
 import { hashPasscode, verifyPasscodeHash } from "./teamAuth.ts";
 import type {
+  AnnouncementCategory,
   CohortPlacementInput,
   CrmFollowupInput,
   CrmStatus,
@@ -12,13 +13,60 @@ import type {
   PartnershipInput,
   PartnerStage,
   PlacementOutcome,
+  SspChecklistState,
   SspOnboardingInput,
+  SspUpdateInput,
+  TaskActivityInput,
   TaskPriority,
   TaskStatus,
+  TaskSubtaskInput,
+  TeamAnnouncementInput,
   TeamMemberInput,
   TeamRole,
   TeamTaskInput,
 } from "../validation/team.ts";
+
+export const DEFAULT_SSP_CHECKLIST: SspChecklistState = {
+  docsVerified: false,
+  feeSettled: false,
+  groupAdded: false,
+  lmsSetup: false,
+  kickoffDone: false,
+};
+
+function parseChecklistJson(raw: unknown): SspChecklistState {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const obj = raw as Record<string, unknown>;
+    return {
+      docsVerified: Boolean(obj.docsVerified),
+      feeSettled: Boolean(obj.feeSettled),
+      groupAdded: Boolean(obj.groupAdded),
+      lmsSetup: Boolean(obj.lmsSetup),
+      kickoffDone: Boolean(obj.kickoffDone),
+    };
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      return parseChecklistJson(JSON.parse(raw));
+    } catch {
+      return { ...DEFAULT_SSP_CHECKLIST };
+    }
+  }
+  return { ...DEFAULT_SSP_CHECKLIST };
+}
+
+function parseJsonArray<T>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[];
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 export interface EnquiryCrmRecord {
   referenceId: string;
@@ -78,6 +126,9 @@ export interface SspRecord {
   guardianSignatureUrl: string;
   documentUrl: string;
   onboardedBy: string;
+  nextDueDate: string;
+  onboardingNotes: string;
+  checklist: SspChecklistState;
 }
 
 export interface TeamTaskRecord {
@@ -90,6 +141,10 @@ export interface TeamTaskRecord {
   status: TaskStatus;
   createdBy: string;
   updatedAt: string;
+  linkedRef: string;
+  linkedLabel: string;
+  subtasks: TaskSubtaskInput[];
+  activityLog: TaskActivityInput[];
 }
 
 export interface StandupRecord {
@@ -145,6 +200,17 @@ export interface TeamMemberRecord {
   updatedAt: string;
 }
 
+export interface TeamAnnouncementRecord {
+  announcementId: string;
+  category: AnnouncementCategory;
+  title: string;
+  message: string;
+  pinned: boolean;
+  author: string;
+  authorRole: TeamRole;
+  createdAt: string;
+}
+
 export interface TeamWorkspaceData {
   storageMode: "apps_script" | "local_dev";
   enquiries: EnquiryCrmRecord[];
@@ -154,6 +220,7 @@ export interface TeamWorkspaceData {
   partnerships: PartnershipRecord[];
   placements: PlacementRecord[];
   members: TeamMemberRecord[];
+  announcements: TeamAnnouncementRecord[];
 }
 
 const LOCAL_TEAM_DIR = path.join(process.cwd(), ".local_team");
@@ -181,6 +248,7 @@ interface LocalDevStore {
   partnerships: PartnershipRecord[];
   placements: PlacementRecord[];
   members: Array<TeamMemberRecord & { passcode: string }>;
+  announcements: TeamAnnouncementRecord[];
 }
 
 const EMPTY_LOCAL_STORE: LocalDevStore = {
@@ -191,6 +259,7 @@ const EMPTY_LOCAL_STORE: LocalDevStore = {
   partnerships: [],
   placements: [],
   members: [],
+  announcements: [],
 };
 
 function canUseLocalFallback(): boolean {
@@ -212,6 +281,7 @@ async function readLocalStore(): Promise<LocalDevStore> {
       partnerships: Array.isArray(parsed.partnerships) ? parsed.partnerships : [],
       placements: Array.isArray(parsed.placements) ? parsed.placements : [],
       members: Array.isArray(parsed.members) ? parsed.members : [],
+      announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
     };
   } catch {
     return structuredClone(EMPTY_LOCAL_STORE);
@@ -433,6 +503,7 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       partnerships: Array<Record<string, string>>;
       placements: Array<Record<string, string>>;
       members: Array<Record<string, string>>;
+      announcements?: Array<Record<string, string>>;
     }>("teamBootstrap", { limit: 500 });
 
     const followupMap = new Map<string, Record<string, string>>();
@@ -484,6 +555,9 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
         guardianSignatureUrl: r["Guardian Signature URL"] || "",
         documentUrl: r["Document Drive URL"] || "",
         onboardedBy: r["Onboarded By"] || "",
+        nextDueDate: r["Next Due Date"] || "",
+        onboardingNotes: r["Onboarding Notes"] || "",
+        checklist: parseChecklistJson(r["Checklist JSON"]),
       }))
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
@@ -497,6 +571,10 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       status: (t["Status"] as TaskStatus) || "Todo",
       createdBy: t["Created By"] || "",
       updatedAt: t["Updated At"] || "",
+      linkedRef: t["Linked Ref"] || "",
+      linkedLabel: t["Linked Label"] || "",
+      subtasks: parseJsonArray<TaskSubtaskInput>(t["Subtasks JSON"]),
+      activityLog: parseJsonArray<TaskActivityInput>(t["Activity Log"]),
     }));
 
     const standups: StandupRecord[] = (data.standups || [])
@@ -556,6 +634,20 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       updatedAt: m["Updated At"] || "",
     }));
 
+    const announcements: TeamAnnouncementRecord[] = (data.announcements || [])
+      .map((a) => ({
+        announcementId: a["Announcement ID"] || "",
+        category:
+          (a["Category"] as AnnouncementCategory) || "Announcement",
+        title: a["Title"] || "",
+        message: a["Message"] || "",
+        pinned: String(a["Pinned"]).toLowerCase() === "true",
+        author: a["Author"] || "",
+        authorRole: (a["Author Role"] as TeamRole) || "Ops",
+        createdAt: a["Created At"] || "",
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
     return {
       storageMode: "apps_script",
       enquiries,
@@ -565,6 +657,7 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       partnerships,
       placements,
       members,
+      announcements,
     };
   }
 
@@ -598,8 +691,19 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
   return {
     storageMode: "local_dev",
     enquiries,
-    sspRecords: store.sspRecords,
-    tasks: store.tasks,
+    sspRecords: store.sspRecords.map((r) => ({
+      ...r,
+      nextDueDate: r.nextDueDate || "",
+      onboardingNotes: r.onboardingNotes || "",
+      checklist: parseChecklistJson(r.checklist),
+    })),
+    tasks: store.tasks.map((t) => ({
+      ...t,
+      linkedRef: t.linkedRef || "",
+      linkedLabel: t.linkedLabel || "",
+      subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
+      activityLog: Array.isArray(t.activityLog) ? t.activityLog : [],
+    })),
     standups: store.standups,
     partnerships: store.partnerships,
     placements: store.placements,
@@ -611,6 +715,9 @@ export async function fetchTeamWorkspace(): Promise<TeamWorkspaceData> {
       addedBy: m.addedBy,
       updatedAt: m.updatedAt,
     })),
+    announcements: [...store.announcements].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    ),
   };
 }
 
@@ -697,6 +804,9 @@ export async function createSspOnboarding(
       guardianSignatureUrl: res.mediaUrls?.guardianSignatureUrl || "",
       documentUrl: res.mediaUrls?.documentUrl || "",
       onboardedBy: actorName,
+      nextDueDate: "",
+      onboardingNotes: "",
+      checklist: { ...DEFAULT_SSP_CHECKLIST },
     };
 
     return { referenceId, storageMode: "apps_script", record };
@@ -744,12 +854,99 @@ export async function createSspOnboarding(
     guardianSignatureUrl: input.guardianSignatureDataUrl || "",
     documentUrl: input.documentDataUrl ? `local://${input.documentName || "doc"}` : "",
     onboardedBy: actorName,
+    nextDueDate: "",
+    onboardingNotes: "",
+    checklist: { ...DEFAULT_SSP_CHECKLIST },
   };
 
   store.sspRecords.unshift(record);
   await writeLocalStore(store);
 
   return { referenceId, storageMode: "local_dev", record };
+}
+
+export async function updateSspRecord(
+  input: SspUpdateInput,
+  actorName: string
+): Promise<{ referenceId: string; updatedAt: string; checklist?: SspChecklistState }> {
+  const updatedAt = new Date().toISOString();
+  const config = getAppsScriptConfig();
+
+  if (config) {
+    const fields: Record<string, string> = {
+      "Reference ID": input.referenceId,
+    };
+    if (input.sspTrack !== undefined) fields["SSP Track"] = input.sspTrack;
+    if (input.programFee !== undefined) fields["Program Fee"] = input.programFee;
+    if (input.discountOrScholarship !== undefined) {
+      fields["Discount / Scholarship"] = input.discountOrScholarship;
+    }
+    if (input.amountPaid !== undefined) fields["Amount Paid"] = input.amountPaid;
+    if (input.paymentMode !== undefined) fields["Payment Mode"] = input.paymentMode;
+    if (input.transactionRef !== undefined) fields["Transaction Ref"] = input.transactionRef;
+    if (input.counselorName !== undefined) fields["Counselor Name"] = input.counselorName;
+    if (input.batchStartDate !== undefined) fields["Batch Start Date"] = input.batchStartDate;
+    if (input.nextDueDate !== undefined) fields["Next Due Date"] = input.nextDueDate;
+    if (input.onboardingNotes !== undefined) {
+      fields["Onboarding Notes"] = input.onboardingNotes;
+    }
+    if (input.checklist !== undefined) {
+      const mergedChecklist = { ...DEFAULT_SSP_CHECKLIST, ...input.checklist };
+      fields["Checklist JSON"] = JSON.stringify(mergedChecklist);
+    }
+
+    await callAppsScript("teamUpsert", {
+      module: "ssp",
+      fields,
+    });
+    return {
+      referenceId: input.referenceId,
+      updatedAt,
+      checklist: input.checklist
+        ? { ...DEFAULT_SSP_CHECKLIST, ...input.checklist }
+        : undefined,
+    };
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.sspRecords.findIndex(
+    (r) => r.referenceId === input.referenceId
+  );
+  if (idx < 0) {
+    throw new Error("SSP record not found.");
+  }
+
+  const current = store.sspRecords[idx];
+  const mergedChecklist: SspChecklistState = {
+    ...DEFAULT_SSP_CHECKLIST,
+    ...(current.checklist || {}),
+    ...(input.checklist || {}),
+  };
+
+  store.sspRecords[idx] = {
+    ...current,
+    sspTrack: input.sspTrack ?? current.sspTrack,
+    programFee: input.programFee ?? current.programFee,
+    discountOrScholarship: input.discountOrScholarship ?? current.discountOrScholarship,
+    amountPaid: input.amountPaid ?? current.amountPaid,
+    paymentMode: input.paymentMode ?? current.paymentMode,
+    transactionRef: input.transactionRef ?? current.transactionRef,
+    counselorName: input.counselorName ?? current.counselorName,
+    batchStartDate: input.batchStartDate ?? current.batchStartDate,
+    nextDueDate: input.nextDueDate ?? current.nextDueDate ?? "",
+    onboardingNotes:
+      input.onboardingNotes ??
+      current.onboardingNotes ??
+      `Updated by ${actorName}`,
+    checklist: mergedChecklist,
+  };
+  await writeLocalStore(store);
+
+  return { referenceId: input.referenceId, updatedAt, checklist: mergedChecklist };
 }
 
 export async function upsertCrmFollowup(
@@ -805,8 +1002,21 @@ export async function upsertTeamTask(
   input: TeamTaskInput,
   actorName: string
 ): Promise<TeamTaskRecord> {
+  const isNew = !input.taskId?.trim();
   const taskId = input.taskId?.trim() || generateId("TSK");
   const updatedAt = new Date().toISOString();
+
+  const existingLog = Array.isArray(input.activityLog) ? input.activityLog : [];
+  const autoNote = input.activityNote?.trim()
+    ? input.activityNote.trim()
+    : isNew
+      ? `Created task (${input.status})`
+      : `Updated status: ${input.status}`;
+  const activityLog: TaskActivityInput[] = [
+    { at: updatedAt, by: actorName, note: autoNote },
+    ...existingLog,
+  ].slice(0, 30);
+
   const record: TeamTaskRecord = {
     taskId,
     title: input.title,
@@ -817,6 +1027,10 @@ export async function upsertTeamTask(
     status: input.status,
     createdBy: actorName,
     updatedAt,
+    linkedRef: input.linkedRef || "",
+    linkedLabel: input.linkedLabel || "",
+    subtasks: Array.isArray(input.subtasks) ? input.subtasks : [],
+    activityLog,
   };
 
   const config = getAppsScriptConfig();
@@ -844,6 +1058,10 @@ export async function upsertTeamTask(
         Status: record.status,
         "Created By": record.createdBy,
         "Updated At": record.updatedAt,
+        "Linked Ref": record.linkedRef,
+        "Linked Label": record.linkedLabel,
+        "Subtasks JSON": JSON.stringify(record.subtasks),
+        "Activity Log": JSON.stringify(record.activityLog),
       },
       row,
     });
@@ -856,8 +1074,16 @@ export async function upsertTeamTask(
 
   const store = await readLocalStore();
   const idx = store.tasks.findIndex((t) => t.taskId === taskId);
-  if (idx >= 0) store.tasks[idx] = record;
-  else store.tasks.unshift(record);
+  if (idx >= 0) {
+    const prevLog = Array.isArray(store.tasks[idx].activityLog)
+      ? store.tasks[idx].activityLog
+      : [];
+    const mergedLog = existingLog.length > 0 ? activityLog : [activityLog[0], ...prevLog].slice(0, 30);
+    store.tasks[idx] = { ...record, activityLog: mergedLog };
+    await writeLocalStore(store);
+    return store.tasks[idx];
+  }
+  store.tasks.unshift(record);
   await writeLocalStore(store);
   return record;
 }
@@ -1122,6 +1348,67 @@ export async function upsertTeamMember(
   const full = { ...record, passcode: hashedPasscode };
   if (idx >= 0) store.members[idx] = full;
   else store.members.unshift(full);
+  await writeLocalStore(store);
+  return record;
+}
+
+export async function upsertTeamAnnouncement(
+  input: TeamAnnouncementInput,
+  actorName: string,
+  actorRole: TeamRole
+): Promise<TeamAnnouncementRecord> {
+  const announcementId = input.announcementId?.trim() || generateId("ANN");
+  const createdAt = new Date().toISOString();
+  const record: TeamAnnouncementRecord = {
+    announcementId,
+    category: input.category,
+    title: input.title,
+    message: input.message,
+    pinned: Boolean(input.pinned),
+    author: actorName,
+    authorRole: actorRole,
+    createdAt,
+  };
+
+  const config = getAppsScriptConfig();
+  if (config) {
+    const row = [
+      record.announcementId,
+      record.category,
+      record.title,
+      record.message,
+      record.pinned ? "true" : "false",
+      record.author,
+      record.authorRole,
+      record.createdAt,
+    ];
+    await callAppsScript("teamUpsert", {
+      module: "announcements",
+      fields: {
+        "Announcement ID": record.announcementId,
+        Category: record.category,
+        Title: record.title,
+        Message: record.message,
+        Pinned: record.pinned ? "true" : "false",
+        Author: record.author,
+        "Author Role": record.authorRole,
+        "Created At": record.createdAt,
+      },
+      row,
+    });
+    return record;
+  }
+
+  if (!canUseLocalFallback()) {
+    throw new Error("GOOGLE_APPS_SCRIPT_URL is required in production.");
+  }
+
+  const store = await readLocalStore();
+  const idx = store.announcements.findIndex(
+    (a) => a.announcementId === announcementId
+  );
+  if (idx >= 0) store.announcements[idx] = record;
+  else store.announcements.unshift(record);
   await writeLocalStore(store);
   return record;
 }

@@ -5,10 +5,12 @@ import path from "node:path";
 import {
   createSspOnboarding,
   fetchTeamWorkspace,
+  updateSspRecord,
   upsertCohortPlacement,
   upsertCrmFollowup,
   upsertDailyStandup,
   upsertPartnership,
+  upsertTeamAnnouncement,
   upsertTeamMember,
   upsertTeamTask,
   verifySheetTeamMember,
@@ -101,8 +103,21 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
         "jaiakash@ixhub.in"
       );
       assert.ok(sspRes.referenceId.startsWith("SSP-"));
+      await updateSspRecord(
+        {
+          referenceId: sspRes.referenceId,
+          amountPaid: "15000",
+          nextDueDate: "2026-12-20",
+          onboardingNotes: "Full fee collected",
+          checklist: {
+            docsVerified: true,
+            feeSettled: true,
+          },
+        },
+        "jaiakash@ixhub.in"
+      );
 
-      // 3. Task Add & Edit
+      // 3. Task Add & Edit (with subtasks, linked customer & activity log)
       const createdTask = await upsertTeamTask(
         {
           taskId: "",
@@ -112,6 +127,11 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
           priority: "High",
           dueDate: "2026-12-14",
           status: "Todo",
+          linkedRef: sspRes.referenceId,
+          linkedLabel: "SSP · Test Learner",
+          subtasks: [{ id: "st-1", title: "Verify docs", done: true }],
+          activityNote: "Assigned follow-up",
+          activityLog: [],
         },
         "jaiakash@ixhub.in"
       );
@@ -124,10 +144,17 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
           priority: "High",
           dueDate: "2026-12-14",
           status: "Done",
+          linkedRef: sspRes.referenceId,
+          linkedLabel: "SSP · Test Learner",
+          subtasks: [{ id: "st-1", title: "Verify docs", done: true }],
+          activityNote: "Completed MoU",
+          activityLog: createdTask.activityLog,
         },
         "jaiakash@ixhub.in"
       );
       assert.equal(updatedTask.status, "Done");
+      assert.equal(updatedTask.subtasks.length, 1);
+      assert.ok(updatedTask.activityLog.length >= 2);
 
       // 4. Standup Add & Edit (idempotent update by standupId)
       const createdStandup = await upsertDailyStandup(
@@ -257,6 +284,20 @@ describe("Team Service end-to-end Add & Edit persistence (isolated local_dev)", 
       assert.equal(ws.placements.length, 1);
       assert.equal(ws.placements[0].outcome, "Placed");
       assert.equal(ws.members.length, 1);
+
+      await upsertTeamAnnouncement(
+        {
+          announcementId: "",
+          category: "Broadcast",
+          title: "New Cohort Launch",
+          message: "Orientation starts Monday 10 AM.",
+          pinned: true,
+        },
+        "jaiakash@ixhub.in",
+        "Admin"
+      );
+      const wsAfterAnn = await fetchTeamWorkspace();
+      assert.equal(wsAfterAnn.announcements.length, 1);
     } finally {
       process.env.GOOGLE_APPS_SCRIPT_URL = prevAppsUrl;
       if (backup !== null) {
