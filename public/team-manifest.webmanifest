@@ -7,16 +7,16 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#F7F9FC",
-  "theme_color": "#192952",
+  "theme_color": "#0B1020",
   "icons": [
     {
-      "src": "/brand/ixhub-mark.png",
+      "src": "/brand/ixhub-icon.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/brand/ixhub-mark.png",
+      "src": "/brand/ixhub-icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

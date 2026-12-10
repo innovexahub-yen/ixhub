@@ -16,7 +16,7 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#192952",
+          backgroundColor: "#0B1020",
           padding: "64px",
           color: "#FFFFFF",
           fontFamily: "sans-serif",
@@ -31,18 +31,22 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "8px",
-              backgroundColor: "#3558F7",
+              width: "52px",
+              height: "52px",
+              borderRadius: "12px",
+              backgroundColor: "#141D35",
+              border: "1px solid rgba(96, 165, 250, 0.25)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "20px",
-              fontWeight: 800,
+              position: "relative",
             }}
           >
-            IX
+            <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+              <path d="M5 21V31H15V26H10V21H5Z" fill="#3558F7" />
+              <path d="M13 13V23H23V18H18V13H13Z" fill="#4B7BF5" />
+              <path d="M21 5V15H31V10H26V5H21Z" fill="#5BC8FF" />
+            </svg>
           </div>
           <div
             style={{

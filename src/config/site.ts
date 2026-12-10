@@ -28,7 +28,9 @@ export const siteConfig = {
       process.env.NEXT_PUBLIC_BRAND_LOGO_PATH || "/brand/ixhub-logo.png",
     markPath:
       process.env.NEXT_PUBLIC_BRAND_MARK_PATH || "/brand/ixhub-mark.png",
-    darkAssetPath: process.env.NEXT_PUBLIC_BRAND_LOGO_DARK_PATH || "",
+    darkAssetPath:
+      process.env.NEXT_PUBLIC_BRAND_LOGO_DARK_PATH ||
+      "/brand/ixhub-logo-dark.png",
     isAssetPending: false,
     alt: "IXHUB — Innovexa Hub",
   },

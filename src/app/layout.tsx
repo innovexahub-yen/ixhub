@@ -43,8 +43,8 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: "/brand/ixhub-mark.png",
-    apple: "/brand/ixhub-mark.png",
+    icon: "/brand/ixhub-icon.png",
+    apple: "/brand/ixhub-icon.png",
   },
   openGraph: {
     type: "website",

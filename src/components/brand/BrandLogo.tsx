@@ -66,8 +66,8 @@ export function BrandLogo({
     <img
       src={siteConfig.logo.assetPath}
       alt={siteConfig.logo.alt}
-      width={156}
-      height={54}
+      width={160}
+      height={52}
       className="h-9 w-auto object-contain sm:h-10"
     />
   );
